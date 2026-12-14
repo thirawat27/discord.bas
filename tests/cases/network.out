@@ -1,0 +1,22 @@
+111 501 Ann !ping
+111 502 ann !stop
+bot netbot sent 600 last:-1  204 
+webhook 700 ok-1 
+GET /api/v10/users/@me -> 200
+   authorization: Bot NET.TOKEN
+GET /api/v10/channels/111/messages?limit=1 -> 200
+   authorization: Bot NET.TOKEN
+GET /api/v10/channels/111/messages?after=500&limit=100 -> 429
+   authorization: Bot NET.TOKEN
+GET /api/v10/channels/111/messages?after=500&limit=100 -> 200
+   authorization: Bot NET.TOKEN
+POST /api/v10/channels/111/messages -> 200
+   authorization: Bot NET.TOKEN
+   content-type: application/json
+   {"content":"pong","embeds":[{"title":"Pong","description":"fast","color":65280}],"allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"501","channel_id":"111","fail_if_not_exists":false}}
+PUT /api/v10/channels/111/messages/501/reactions/%F0%9F%91%8D/@me -> 204
+   authorization: Bot NET.TOKEN
+POST /api/webhooks/9/secret?wait=true -> 200
+   content-type: application/json
+   {"content":"bye","username":"Hook","allowed_mentions":{"parse":["users"]}}
+GET /quit -> 200

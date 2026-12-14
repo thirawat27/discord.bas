@@ -1,0 +1,54 @@
+#1 message ch=111 guild= msg=1300000000000000001 by 200001 ann [!ping]
+   command=[ping] slash echo: 0  option=[] pressed: 0  0 
+#2 interaction ch=222 guild=900 msg= by 7 Cy []
+   command=[] slash echo:-1  option=[hello there] pressed: 0  0 
+#3 interaction ch=222 guild= msg=m55 by 8 dee []
+   command=[] slash echo: 0  option=[] pressed:-1 -1 
+#4 interaction ch=222 guild= msg=m56 by 8 dee []
+   command=[] slash echo: 0  option=[] pressed:-1  0 
+#5 message ch=222 guild= msg=1300000000000000004 by 200004 ann [!after resume]
+   command=[after] slash echo: 0  option=[] pressed: 0  0 
+#6 message ch=111 guild= msg=1300000000000000005 by 200005 ann [!new session]
+   command=[new] slash echo: 0  option=[] pressed: 0  0 
+#7 message ch=111 guild= msg=1300000000000000006 by 200006 ann [!stop]
+   command=[stop] slash echo: 0  option=[] pressed: 0  0 
+bot 100 testbot
+GET https://discord.com/api/v10/gateway/bot
+WS wss://gateway.discord.gg/?v=10&encoding=json
+SEND gateway
+   {"op":2,"d":{"token":"TEST.TOKEN","intents":33281,"properties":{"os":"qbnex","browser":"qbnex-discord","device":"qbnex-discord"}}}
+POST https://discord.com/api/v10/channels/111/messages
+   {"content":"pong","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000001","channel_id":"111","fail_if_not_exists":false}}
+POST https://discord.com/api/v10/interactions/i1/tok1/callback
+   {"type":4,"data":{"content":"hello there","embeds":[{"title":"Echo","description":"hello there"}],"components":[{"type":1,"components":[{"type":2,"style":1,"label":"Again","custom_id":"again"},{"type":2,"style":4,"label":"Delete","custom_id":"del"},{"type":2,"style":5,"label":"Docs","url":"https://discord.com/developers/docs"}]}],"allowed_mentions":{"parse":["users"]}}}
+SEND gateway
+   {"op":1,"d":10}
+POST https://discord.com/api/v10/interactions/i2/tok2/callback
+   {"type":7,"data":{"content":"pressed again","allowed_mentions":{"parse":["users"]}}}
+POST https://discord.com/api/v10/interactions/i3/tok3/callback
+   {"type":6}
+SEND gateway
+   {"op":1,"d":12}
+SEND gateway
+   {"op":1,"d":12}
+CLOSE 4000 no heartbeat ACK
+WS wss://resume.fake.gateway/?v=10&encoding=json
+SEND gateway
+   {"op":6,"d":{"token":"TEST.TOKEN","session_id":"fake-session-1","seq":12}}
+POST https://discord.com/api/v10/channels/222/messages
+   {"content":"resumed fine","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000004","channel_id":"222","fail_if_not_exists":false}}
+CLOSE 4000 reconnect
+WS wss://resume.fake.gateway/?v=10&encoding=json
+SEND gateway
+   {"op":6,"d":{"token":"TEST.TOKEN","session_id":"fake-session-1","seq":14}}
+CLOSE 1000 invalid session
+WS wss://gateway.discord.gg/?v=10&encoding=json
+SEND gateway
+   {"op":2,"d":{"token":"TEST.TOKEN","intents":33281,"properties":{"os":"qbnex","browser":"qbnex-discord","device":"qbnex-discord"}}}
+WS wss://gateway.discord.gg/?v=10&encoding=json
+SEND gateway
+   {"op":2,"d":{"token":"TEST.TOKEN","intents":33281,"properties":{"os":"qbnex","browser":"qbnex-discord","device":"qbnex-discord"}}}
+WS wss://resume.fake.gateway/?v=10&encoding=json
+SEND gateway
+   {"op":6,"d":{"token":"TEST.TOKEN","session_id":"fake-session-3","seq":1}}
+CLOSE 1000 stop

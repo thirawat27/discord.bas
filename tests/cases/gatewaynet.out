@@ -1,0 +1,22 @@
+message 111 Ann [!ping]
+interaction 111 bo []
+message 111 ann [!stop]
+bot 100 netbot
+GET /api/v10/gateway/bot -> 200
+   authorization: Bot NET.TOKEN
+WS /gw/?v=10&encoding=json
+identify {"op":2,"d":{"token":"NET.TOKEN","intents":37377,"properties":{"os":"qbnex","browser":"qbnex-discord","device":"qbnex-discord"}}}
+heartbeat {"op":1,"d":1}
+POST /api/v10/channels/111/messages -> 200
+   authorization: Bot NET.TOKEN
+   content-type: application/json
+   {"content":"pong","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"501","channel_id":"111","fail_if_not_exists":false}}
+POST /api/v10/interactions/i1/tok-1/callback -> 204
+   authorization: Bot NET.TOKEN
+   content-type: application/json
+   {"type":4,"data":{"content":"echo: hello","allowed_mentions":{"parse":["users"]},"flags":64}}
+close 4000 reconnect
+WS /resume/?v=10&encoding=json
+resume {"op":6,"d":{"token":"NET.TOKEN","session_id":"net-session","seq":4}}
+close 1000 stop
+GET /quit -> 200

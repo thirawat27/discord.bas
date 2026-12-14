@@ -1,0 +1,11 @@
+check: 0 
+[BOT help me] command=[help] args=[me] ann bot:
+[!ping] command=[] args=[] otherbot bot:true
+[bot] command=[] args=[] ann bot:
+[botany is fun] command=[] args=[] ann bot:
+[ping] command=[] args=[]
+[<@!100> ping now] command=[ping] args=[now]
+GET http://127.0.0.1:9/api/users/@me
+GET http://127.0.0.1:9/api/channels/111/messages?limit=1
+GET http://127.0.0.1:9/api/channels/111/messages?after=1250000000000000000&limit=100
+GET http://127.0.0.1:9/api/channels/111/messages?after=1300000000000000004&limit=100

@@ -1,0 +1,29 @@
+#1 222 1200000000000000002 7 Cy Lee (cy) [<@100> roll 2d6]
+   command=[roll] args=[2d6] me:-1  file=[https://cdn.example/a.png] a.png
+#2 111 1300000000000000001 200001 ann (ann) [!ping]
+   command=[ping] args=[] me: 0  file=[] 
+#3 222 1300000000000000002 200002 bo (bo) [!Say   hello  there ]
+   command=[say] args=[hello  there] me: 0  file=[] 
+   sent 1300000000000000009
+#4 111 1300000000000000003 200003 ann (ann) [hello everyone]
+   command=[] args=[] me: 0  file=[] 
+#5 111 1300000000000000006 200006 ann (ann) [! ping]
+   command=[] args=[] me: 0  file=[] 
+#6 111 1300000000000000007 200007 ann (ann) [!stop]
+   command=[stop] args=[] me: 0  file=[] 
+bot 100 testbot  poll again: 0 
+GET https://discord.com/api/v10/users/@me
+GET https://discord.com/api/v10/channels/111/messages?limit=1
+GET https://discord.com/api/v10/channels/222/messages?limit=1
+GET https://discord.com/api/v10/channels/111/messages?limit=100
+GET https://discord.com/api/v10/channels/222/messages?limit=100
+PUT https://discord.com/api/v10/channels/222/messages/1200000000000000002/reactions/dice:123456/@me
+POST https://discord.com/api/v10/channels/222/typing
+POST https://discord.com/api/v10/channels/111/messages
+   {"content":"pong","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000001","channel_id":"111","fail_if_not_exists":false}}
+PUT https://discord.com/api/v10/channels/111/messages/1300000000000000001/reactions/%F0%9F%91%8D/@me
+POST https://discord.com/api/v10/channels/222/messages
+   {"content":"hello  there","allowed_mentions":{"parse":["users"]}}
+DELETE https://discord.com/api/v10/channels/111/messages/1300000000000000007
+headers of #1: Authorization: Bot TEST.TOKEN | User-Agent: DiscordBot (https://github.com/thirawat27/discord.bas, 0.1.0)
+headers of a POST: Authorization: Bot TEST.TOKEN | User-Agent: DiscordBot (https://github.com/thirawat27/discord.bas, 0.1.0) | Content-Type: application/json

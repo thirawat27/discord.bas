@@ -1,0 +1,105 @@
+' The SUBs of the test server (fakeserver.bi holds its variables).
+
+' Starts this program again as the server (arguments "serve <port>") on a
+' free port of its own, waits until it listens, and gives the port.
+FUNCTION FsStart&
+    DIM c AS LONG, i AS LONG, h AS LONG, port AS LONG
+    IF _FILEEXISTS("requests.log") THEN KILL "requests.log"
+    RANDOMIZE TIMER
+    DO
+        port = 20000 + INT(RND * 30000)
+        h = _OPENHOST("TCP/IP:" + LTRIM$(STR$(port)))
+    LOOP UNTIL h
+    CLOSE h
+    FsStart& = port
+    SHELL _DONTWAIT CHR$(34) + COMMAND$(0) + CHR$(34) + " serve " + LTRIM$(STR$(port))
+    FOR i = 1 TO 200
+        c = _OPENCLIENT("TCP/IP:" + LTRIM$(STR$(port)) + ":127.0.0.1")
+        IF c THEN CLOSE c: EXIT FUNCTION
+        _DELAY 0.05
+    NEXT
+    PRINT "the test server did not start": SYSTEM 1
+END FUNCTION
+
+' Listens on port (in the server copy); it ends itself after 60 seconds.
+SUB FsListen (port AS LONG)
+    fsBorn = TIMER
+    fsHost = _OPENHOST("TCP/IP:" + LTRIM$(STR$(port)))
+    IF fsHost = 0 THEN SYSTEM 1
+END SUB
+
+' -1 when a whole request is there: FsMethod, FsPath, FsHeader, FsBody.
+FUNCTION FsPoll%
+    DIM c AS LONG, i AS LONG, a AS STRING, he AS LONG, need AS LONG, p AS LONG, q AS LONG
+    FsPoll% = 0
+    IF TIMER - fsBorn > 60 OR TIMER < fsBorn THEN SYSTEM
+    c = _OPENCONNECTION(fsHost)
+    IF c THEN
+        FOR i = 1 TO 16
+            IF fsConn(i) = 0 THEN fsConn(i) = c: fsBuf(i) = "": EXIT FOR
+        NEXT
+        IF i > 16 THEN CLOSE c
+    END IF
+    FOR i = 1 TO 16
+        IF fsConn(i) THEN
+            GET #fsConn(i), , a
+            fsBuf(i) = fsBuf(i) + a
+            he = INSTR(fsBuf(i), CHR$(13) + CHR$(10) + CHR$(13) + CHR$(10))
+            IF he THEN
+                fsHead = LEFT$(fsBuf(i), he + 1)
+                need = VAL(FsHeader$("content-length"))
+                IF LEN(fsBuf(i)) >= he + 3 + need THEN
+                    fsBody = MID$(fsBuf(i), he + 4, need)
+                    p = INSTR(fsHead, " "): q = INSTR(p + 1, fsHead, " ")
+                    fsMethod = LEFT$(fsHead, p - 1): fsPath = MID$(fsHead, p + 1, q - p - 1)
+                    fsCur = i
+                    FsPoll% = -1
+                    EXIT FUNCTION
+                END IF
+            ELSEIF _CONNECTED(fsConn(i)) = 0 THEN
+                CLOSE fsConn(i): fsConn(i) = 0
+            END IF
+        END IF
+    NEXT
+END FUNCTION
+
+' A header of the request (any case); "" when missing.
+FUNCTION FsHeader$ (hname AS STRING)
+    DIM p AS LONG, q AS LONG, h AS STRING
+    h = LCASE$(fsHead)
+    p = INSTR(h, CHR$(10) + LCASE$(hname) + ":")
+    IF p = 0 THEN EXIT FUNCTION
+    p = p + LEN(hname) + 2
+    q = INSTR(p, fsHead, CHR$(13))
+    FsHeader$ = LTRIM$(MID$(fsHead, p, q - p))
+END FUNCTION
+
+' Writes the request to requests.log, then answers it (so the log is whole
+' once the answer is there).
+SUB FsReply (status AS LONG, body AS STRING)
+    DIM o AS STRING, crlf AS STRING, f AS LONG
+    crlf = CHR$(13) + CHR$(10)
+    o = "HTTP/1.1 " + LTRIM$(STR$(status)) + " X" + crlf + "Content-Type: application/json" + crlf
+    o = o + "Content-Length: " + LTRIM$(STR$(LEN(body))) + crlf + "Connection: close" + crlf + crlf + body
+    f = FREEFILE
+    OPEN "requests.log" FOR APPEND AS #f
+    PRINT #f, fsMethod; " "; fsPath; " -> "; LTRIM$(STR$(status))
+    IF FsHeader$("authorization") <> "" THEN PRINT #f, "   authorization: "; FsHeader$("authorization")
+    IF FsHeader$("content-type") <> "" THEN PRINT #f, "   content-type: "; FsHeader$("content-type")
+    IF fsBody <> "" THEN PRINT #f, "   "; fsBody
+    CLOSE #f
+    PUT #fsConn(fsCur), , o
+    CLOSE fsConn(fsCur): fsConn(fsCur) = 0
+END SUB
+
+' Prints requests.log.
+SUB FsShowLog
+    DIM f AS LONG, ln AS STRING
+    f = FREEFILE
+    OPEN "requests.log" FOR INPUT AS #f
+    DO WHILE NOT EOF(f)
+        LINE INPUT #f, ln
+        PRINT ln
+    LOOP
+    CLOSE #f
+END SUB
