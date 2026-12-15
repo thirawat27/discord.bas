@@ -37,6 +37,7 @@ SUB Serve
             worked = -1: idle = TIMER
             p = FsPath
             IF LCASE$(FsHeader("upgrade")) = "websocket" THEN
+                WsFinish ' the bot may be back before the close of its old socket is read
                 Note "WS " + p
                 WsAccept
                 WsText J("{'op':10,'d':{'heartbeat_interval':1000}}")
@@ -48,11 +49,7 @@ SUB Serve
                 FsReply 204, ""
                 IF stage = 3 THEN WsText J("{'op':7,'d':null}"): stage = 4
             ELSEIF p = "/quit" THEN
-                idle = TIMER
-                DO WHILE wsC <> 0 AND TIMER - idle < 5 AND TIMER >= idle
-                    f = WsFrame$(op)
-                    IF op = 0 THEN _DELAY 0.01
-                LOOP
+                WsFinish
                 FsReply 200, "{}"
                 EXIT DO
             ELSE
@@ -98,6 +95,16 @@ SUB Gateway (f AS STRING)
     ELSE
         Note "other " + f
     END IF
+END SUB
+
+' Reads the open socket, if there is one, up to the bot's close (5 seconds at most).
+SUB WsFinish
+    DIM t AS DOUBLE, f AS STRING, op AS LONG
+    t = TIMER
+    DO WHILE wsC <> 0 AND TIMER - t < 5 AND TIMER >= t
+        f = WsFrame$(op)
+        IF op = 0 THEN _DELAY 0.01
+    LOOP
 END SUB
 
 ' Takes the request of FsPoll as a WebSocket: 101 and Sec-WebSocket-Accept.
