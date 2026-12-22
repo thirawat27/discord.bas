@@ -1,0 +1,87 @@
+' The WebSocket side of the fake gateway: RFC 6455 frames written by hand
+' (fakegateway.bi holds its variables).
+
+' Reads the open socket, if there is one, up to the bot's close (5 seconds at most).
+SUB WsFinish
+    DIM t AS DOUBLE, f AS STRING, op AS LONG
+    t = TIMER
+    DO WHILE wsC <> 0 AND TIMER - t < 5 AND TIMER >= t
+        f = WsFrame$(op)
+        IF op = 0 THEN _DELAY 0.01
+    LOOP
+END SUB
+
+' Takes the request of FsPoll as a WebSocket: 101 and Sec-WebSocket-Accept.
+SUB WsAccept
+    DIM k AS STRING, o AS STRING, crlf AS STRING
+    crlf = CHR$(13) + CHR$(10)
+    IF wsC THEN CLOSE wsC
+    wsC = fsConn(fsCur): fsConn(fsCur) = 0: wsBuf = ""
+    k = Base64_Encode(Hex_Decode(Hash_Sha1(FsHeader("sec-websocket-key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")))
+    o = "HTTP/1.1 101 Switching Protocols" + crlf + "Upgrade: websocket" + crlf + "Connection: Upgrade" + crlf + "Sec-WebSocket-Accept: " + k + crlf + crlf
+    PUT #wsC, , o
+END SUB
+
+' Sends a text frame (a server's frames are not masked).
+SUB WsText (s AS STRING)
+    DIM o AS STRING
+    IF LEN(s) < 126 THEN
+        o = CHR$(129) + CHR$(LEN(s)) + s
+    ELSE
+        o = CHR$(129) + CHR$(126) + CHR$(LEN(s) \ 256) + CHR$(LEN(s) MOD 256) + s
+    END IF
+    PUT #wsC, , o
+END SUB
+
+' The next whole frame from the bot (masked); op is 0 when none is there.
+' A close frame is noted, answered and ends the connection.
+FUNCTION WsFrame$ (op AS LONG)
+    DIM a AS STRING, n AS LONG, at AS LONG, m AS STRING, i AS LONG, s AS STRING, o AS STRING
+    op = 0
+    GET #wsC, , a
+    wsBuf = wsBuf + a
+    IF LEN(wsBuf) < 2 THEN EXIT FUNCTION
+    n = ASC(wsBuf, 2) AND 127: at = 3
+    IF n = 126 THEN
+        IF LEN(wsBuf) < 4 THEN EXIT FUNCTION
+        n = ASC(wsBuf, 3) * 256 + ASC(wsBuf, 4): at = 5
+    END IF
+    IF LEN(wsBuf) < at + 3 + n THEN EXIT FUNCTION
+    m = MID$(wsBuf, at, 4)
+    s = MID$(wsBuf, at + 4, n)
+    FOR i = 1 TO n
+        MID$(s, i, 1) = CHR$(ASC(s, i) XOR ASC(m, ((i - 1) MOD 4) + 1))
+    NEXT
+    op = ASC(wsBuf, 1) AND 15
+    IF (ASC(wsBuf, 2) AND 128) = 0 THEN Note "frame not masked"
+    wsBuf = MID$(wsBuf, at + 4 + n)
+    IF op = 8 THEN
+        Note "close" + STR$(ASC(s, 1) * 256 + ASC(s, 2)) + " " + MID$(s, 3)
+        o = CHR$(136) + CHR$(2) + LEFT$(s, 2)
+        PUT #wsC, , o
+        CLOSE wsC: wsC = 0
+    ELSEIF op = 9 THEN
+        o = CHR$(138) + CHR$(n) + s
+        PUT #wsC, , o
+    END IF
+    WsFrame$ = s
+END FUNCTION
+
+' A line in requests.log.
+SUB Note (s AS STRING)
+    DIM f AS LONG
+    f = FREEFILE
+    OPEN "requests.log" FOR APPEND AS #f
+    PRINT #f, s
+    CLOSE #f
+END SUB
+
+' JSON text written with ' for ".
+FUNCTION J$ (s AS STRING)
+    DIM i AS LONG, r AS STRING
+    r = s
+    FOR i = 1 TO LEN(r)
+        IF MID$(r, i, 1) = "'" THEN MID$(r, i, 1) = CHR$(34)
+    NEXT
+    J$ = r
+END FUNCTION

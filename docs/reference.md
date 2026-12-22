@@ -7,10 +7,11 @@ may change.
 ## How messages are read
 
 **The gateway (default).** The first `DiscordPoll` or `DiscordCheck` asks `GET /gateway/bot`
-for the address (once; a token Discord refuses, 401, ends the program with a message and exit
-code 1), connects with the `ws` module to `<url>/?v=10&encoding=json`, and on Hello (op 10)
+for the address (again only when it stops working; a token Discord refuses, 401, ends the program
+with a message and exit code 1), connects with the `ws` module to `<url>/?v=10&encoding=json`, and on Hello (op 10)
 sends Identify (op 2: token, intents, properties) and starts the heartbeat. From then on each
-`DiscordPoll`/`DiscordCheck` reads what the gateway sent and keeps it going:
+`DiscordPoll`/`DiscordCheck` reads what the gateway sent and keeps it going, also while messages
+still wait for their turn (they wait in memory, however many there are):
 
 - Heartbeat (op 1 with the last sequence number, or `null`) every `heartbeat_interval`, the first
   one after a random part of it; an op 1 from the gateway is answered at once. When the
@@ -27,7 +28,8 @@ sends Identify (op 2: token, intents, properties) and starts the heartbeat. From
 - Close codes 4004 (authentication failed), 4010, 4011 (sharding required), 4012, 4013
   (invalid intents) and 4014 (disallowed intents) cannot be fixed by connecting again: the
   program prints the code, Discord's reason and what to change, and ends with exit code 1.
-- A failed connect is tried again after 1, 2, 4 ... 60 seconds.
+- A failed connect, and one without a Hello in 20 seconds, is tried again after 1, 2, 4 ... 60
+  seconds. When resuming keeps failing although `GET /gateway/bot` answers, a new session is started.
 
 One connection, no sharding (Discord asks for shards from 2,500 servers on), no compression,
 no voice, presence or member events. Default intents: GUILDS (1), GUILD_MESSAGES (512),
@@ -104,11 +106,13 @@ a channel that cannot be read (403, 404) is reported on the screen.
 | `DiscordCall(verb$, route$, json$)` | any REST route: `DiscordCall("GET", "/channels/123", "")` |
 | `DiscordOk`, `DiscordError`, `DiscordStatus` | -1 when the last request worked; Discord's `message` when not; the HTTP status (-1: no answer) |
 
-Each interaction is answered once; Discord wants it within 3 seconds. A button press the loop
+Each interaction is answered once (a second answer is not sent: `DiscordOk` is 0); Discord wants it within 3 seconds. A button press the loop
 did not answer gets type 6 (deferred update: nothing changes) when the next turn starts.
 
-A request that gets 429 is sent again after `retry_after`, up to 3 times. When an answer says
-`X-RateLimit-Remaining: 0`, the next request waits `X-RateLimit-Reset-After` seconds. Text up to
+A request that gets 429 is sent again after `retry_after` (without one, after the `Retry-After`
+header when that is up to 60 seconds), up to 3 times. When an answer says
+`X-RateLimit-Remaining: 0`, the next request waits until `X-RateLimit-Reset-After`
+seconds have gone by (answers to interactions do not wait). Text up to
 2000 characters; empty text is allowed when there are embeds.
 
 ## Embeds
@@ -118,7 +122,7 @@ and are gone after it. Up to 10 in one message.
 
 | | |
 |---|---|
-| `DiscordEmbed title$[, description$[, colour]]` | starts an embed; colour as `&H5865F2` (-1: none) |
+| `DiscordEmbed title$[, description$[, colour]]` | starts an embed; colour as `&H5865F2` (-1: none). `&HFFFF` is -1 in BASIC: for that colour write `&HFFFF&` |
 | `DiscordEmbedField name$, value$[, inline]` | up to 25 per embed |
 | `DiscordEmbedUrl url$`, `DiscordEmbedAuthor name$`, `DiscordEmbedFooter text$` | |
 | `DiscordEmbedImage url$`, `DiscordEmbedThumbnail url$` | |

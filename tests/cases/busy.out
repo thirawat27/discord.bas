@@ -1,0 +1,19 @@
+messages: 300 
+new session: !stop
+GET /gateway/bot -> 200
+   authorization: Bot NET.TOKEN
+identify
+heartbeats while the messages were read
+POST /all-read -> 200
+   authorization: Bot NET.TOKEN
+close 4000 reconnect
+GET /resume/?v=10&encoding=json -> 404
+GET /resume/?v=10&encoding=json -> 404
+GET /resume/?v=10&encoding=json -> 404
+GET /gateway/bot -> 200
+   authorization: Bot NET.TOKEN
+GET /resume/?v=10&encoding=json -> 404
+identify
+close 1000 stop
+POST /quit -> 200
+   authorization: Bot NET.TOKEN

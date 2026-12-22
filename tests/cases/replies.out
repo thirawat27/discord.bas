@@ -1,0 +1,7 @@
+every .1 
+{"content":"","embeds":[{"title":"green","color":65280},{"title":"teal","color":32768},{"title":"almost","color":65534},{"title":"aqua","color":65535},{"title":"white","color":16777215},{"title":"black","color":0},{"title":"none"}],"allowed_mentions":{"parse":["users"]}}
+interaction-1  204  
+interaction 0 -1  this interaction was answered already
+message 0 -1  this turn is not an interaction
+message 0 -1  this turn is not an interaction
+https://discord.com/api/v10/interactions/i1/t1/callback {"type":4,"data":{"content":"one","allowed_mentions":{"parse":["users"]}}}

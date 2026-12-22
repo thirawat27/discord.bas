@@ -15,7 +15,7 @@ POST https://discord.com/api/v10/channels/111/messages
 POST https://discord.com/api/v10/channels/111/messages
    {"content":"embeds are gone","allowed_mentions":{"parse":["users"]}}
 PATCH https://discord.com/api/v10/channels/111/messages/1300000000000000002
-   {"content":"changed","embeds":[{"title":"Edited","color":0}]}
+   {"content":"changed","embeds":[{"title":"Edited","color":0}],"allowed_mentions":{"parse":["users"]}}
 POST https://discord.com/api/v10/users/@me/channels
    {"recipient_id":"555"}
 POST https://discord.com/api/v10/channels/300/messages

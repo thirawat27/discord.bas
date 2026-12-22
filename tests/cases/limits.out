@@ -1,0 +1,27 @@
+after the failed first request it waited:-1 
+429:-1  only retry_after:-1 
+429 without JSON:-1 
+waited for the bucket:-1 
+the request that worked does not wait:-1 
+GET /users/@me -> 500
+   authorization: Bot NET.TOKEN
+GET /users/@me -> 200
+   authorization: Bot NET.TOKEN
+GET /channels/1/messages?limit=1 -> 200
+   authorization: Bot NET.TOKEN
+/channels/429/messages -> 429 
+POST /channels/429/messages -> 200
+   authorization: Bot NET.TOKEN
+   content-type: application/json
+   {"content":"x","allowed_mentions":{"parse":["users"]}}
+/channels/header/messages -> 429 
+POST /channels/header/messages -> 200
+   authorization: Bot NET.TOKEN
+   content-type: application/json
+   {"content":"x","allowed_mentions":{"parse":["users"]}}
+/channels/empty/messages -> 200 
+POST /channels/ok/messages -> 200
+   authorization: Bot NET.TOKEN
+   content-type: application/json
+   {"content":"x","allowed_mentions":{"parse":["users"]}}
+/channels/last/messages -> 200 

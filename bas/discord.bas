@@ -34,7 +34,6 @@
 '$IMPORT:'ws'
 
 CONST dcgMaxChannels = 32
-CONST dcgMaxQueue = 256 ' messages waiting for their turn
 CONST dcgMaxRec = 512 ' requests kept in record mode
 CONST dcgMaxEmbeds = 10
 
@@ -49,17 +48,20 @@ DIM SHARED dcgGwUrl AS STRING, dcgGwFixed AS LONG, dcgIntents AS LONG
 DIM SHARED dcgGw AS LONG, dcgGwOn AS LONG, dcgReady AS LONG, dcgResuming AS LONG
 DIM SHARED dcgSession AS STRING, dcgResumeUrl AS STRING, dcgSeq AS STRING
 DIM SHARED dcgHb AS DOUBLE, dcgNextHb AS DOUBLE, dcgAcked AS LONG
-DIM SHARED dcgRetryAt AS DOUBLE, dcgBackoff AS DOUBLE
+DIM SHARED dcgRetryAt AS DOUBLE, dcgBackoff AS DOUBLE, dcgHelloBy AS DOUBLE, dcgResumeFails AS LONG
 
 ' the watched channels: id, the newest message id seen, whether the start is known
 DIM SHARED dcgChN AS LONG, dcgCh(1 TO 32) AS STRING, dcgChLast(1 TO 32) AS STRING, dcgChReady(1 TO 32) AS LONG
 
-' the messages and interactions waiting, and the one of this turn
-DIM SHARED dcgQN AS LONG, dcgQ(1 TO 256) AS STRING, dcgQId(1 TO 256) AS STRING, dcgQKind(1 TO 256) AS STRING
+' the messages and interactions waiting (dcgQN of them, after the dcgQHead that
+' had their turn; the room grows), and the one of this turn
+DIM SHARED dcgQN AS LONG, dcgQHead AS LONG
+REDIM SHARED dcgQ(1 TO 64) AS STRING, dcgQId(1 TO 64) AS STRING, dcgQKind(1 TO 64) AS STRING
 DIM SHARED dcgMsg AS STRING, dcgCur AS INTEGER, dcgKind AS STRING, dcgAnswered AS LONG
 
 ' the last answer
 DIM SHARED dcgOk AS LONG, dcgError AS STRING, dcgStatus AS LONG, dcgAnswer AS STRING, dcgSentId AS STRING
+DIM SHARED dcgNotBefore AS DOUBLE ' the next request waits until then (rate limit)
 
 ' the embeds and buttons of the next message
 DIM SHARED dcgEmN AS LONG, dcgEmTitle(1 TO 10) AS STRING, dcgEmDesc(1 TO 10) AS STRING
@@ -152,8 +154,7 @@ END SUB
 ' With DiscordPolling: seconds between two looks at the channels (default 2,
 ' at least 0.5). Each look is one request for each watched channel.
 SUB DiscordInterval (seconds AS DOUBLE)
-    IF seconds < 0.5 THEN seconds = 0.5
-    dcgInterval = seconds
+    IF seconds < 0.5 THEN dcgInterval = 0.5 ELSE dcgInterval = seconds
 END SUB
 
 ' Messages of bots and webhooks (also this bot's own) are skipped (-1, the
@@ -177,6 +178,7 @@ END SUB
 FUNCTION DiscordPoll%
     DIM t AS DOUBLE, w AS DOUBLE, ms AS LONG
     DO
+        dcKeepAlive
         IF dcNext THEN DiscordPoll% = -1: EXIT FUNCTION
         IF dcgStop THEN dcFinish: DiscordPoll% = 0: EXIT FUNCTION
         IF dcgPolling THEN
@@ -186,6 +188,9 @@ FUNCTION DiscordPoll%
                 t = TIMER
                 w = dcgInterval - (t - dcgLastRound)
                 IF t >= dcgLastRound AND w > 0 THEN _DELAY w
+            ELSE
+                w = dcgRetryAt - dcNow ' the first request failed
+                IF w > 0 THEN _DELAY w
             END IF
             dcRound
         ELSE
@@ -216,6 +221,7 @@ END FUNCTION
 FUNCTION DiscordCheck%
     DIM t AS DOUBLE
     DiscordCheck% = 0
+    dcKeepAlive
     IF dcNext THEN DiscordCheck% = -1: EXIT FUNCTION
     IF dcgStop THEN dcFinish: EXIT FUNCTION
     IF dcgPolling THEN
@@ -223,6 +229,7 @@ FUNCTION DiscordCheck%
         IF NOT dcgRec AND dcgStarted THEN
             IF t >= dcgLastRound AND t - dcgLastRound < dcgInterval THEN EXIT FUNCTION
         END IF
+        IF NOT dcgRec AND NOT dcgStarted AND dcNow < dcgRetryAt THEN EXIT FUNCTION
         dcRound
     ELSE
         dcGwStep
@@ -423,7 +430,7 @@ END SUB
 ' replace its own.
 SUB DiscordEdit (channelId AS STRING, messageId AS STRING, text AS STRING)
     DIM r AS STRING
-    r = dcApi("PATCH", "/channels/" + channelId + "/messages/" + messageId, "{" + dcPair("content", dcStr(text)) + dcEmbedsJson$ + dcComponentsJson$ + "}")
+    r = dcApi("PATCH", "/channels/" + channelId + "/messages/" + messageId, "{" + dcPair("content", dcStr(text)) + dcEmbedsJson$ + dcComponentsJson$ + "," + dcMentionsJson$ + "}")
     dcTakeSent
 END SUB
 
@@ -524,10 +531,15 @@ END FUNCTION
 
 ' Starts an embed (a card under the text): a title, a text and a colour such
 ' as &H5865F2 (-1: none). Up to 10 embeds in one message.
+' &H8000 to &HFFFF (&H00FF00 too) are negative INTEGERs in BASIC and are taken
+' as the colour they look like, but &HFFFF is -1: write &HFFFF&.
 SUB DiscordEmbed (title AS STRING, OPTIONAL description AS STRING = "", OPTIONAL colour AS LONG = -1)
+    DIM c AS LONG
     IF dcgEmN >= dcgMaxEmbeds THEN EXIT SUB
+    c = colour
+    IF c < -1 AND c >= -32768 THEN c = c AND &HFFFF&
     dcgEmN = dcgEmN + 1
-    dcgEmTitle(dcgEmN) = title: dcgEmDesc(dcgEmN) = description: dcgEmColor(dcgEmN) = colour
+    dcgEmTitle(dcgEmN) = title: dcgEmDesc(dcgEmN) = description: dcgEmColor(dcgEmN) = c
     dcgEmUrl(dcgEmN) = "": dcgEmFooter(dcgEmN) = "": dcgEmImage(dcgEmN) = ""
     dcgEmThumb(dcgEmN) = "": dcgEmAuthor(dcgEmN) = "": dcgEmFields(dcgEmN) = ""
 END SUB
@@ -701,7 +713,6 @@ END SUB
 ' Takes the next waiting message or interaction as the one of this turn. A
 ' button press that was not answered is answered first (deferred update).
 FUNCTION dcNext%
-    DIM i AS LONG
     dcNext% = 0
     IF dcgCur <> 0 AND dcgKind = "interaction" AND NOT dcgAnswered THEN
         IF dcGet("type") = "3" THEN dcCallback 6, ""
@@ -709,18 +720,37 @@ FUNCTION dcNext%
     IF dcgCur THEN Json_Free dcgCur: dcgCur = 0
     dcgMsg = "": dcgKind = "": dcgAnswered = 0
     IF dcgQN = 0 OR dcgStop THEN EXIT FUNCTION
-    dcgMsg = dcgQ(1): dcgKind = dcgQKind(1)
-    FOR i = 1 TO dcgQN - 1: dcgQ(i) = dcgQ(i + 1): dcgQId(i) = dcgQId(i + 1): dcgQKind(i) = dcgQKind(i + 1): NEXT
-    dcgQN = dcgQN - 1
+    dcgQHead = dcgQHead + 1: dcgQN = dcgQN - 1
+    dcgMsg = dcgQ(dcgQHead): dcgKind = dcgQKind(dcgQHead)
+    dcgQ(dcgQHead) = ""
+    IF dcgQN = 0 THEN dcgQHead = 0
     dcgCur = Json_Parse(dcgMsg)
     IF dcgCur THEN dcNext% = -1
 END FUNCTION
 
 ' Puts a message or interaction in the queue.
 SUB dcQueue (kind AS STRING, json AS STRING, id AS STRING)
-    IF dcgQN >= dcgMaxQueue THEN EXIT SUB
-    dcgQN = dcgQN + 1
-    dcgQ(dcgQN) = json: dcgQId(dcgQN) = id: dcgQKind(dcgQN) = kind
+    DIM i AS LONG, room AS LONG
+    room = UBOUND(dcgQ)
+    IF dcgQHead + dcgQN = room THEN
+        IF dcgQHead > room \ 2 THEN ' the front half is free again
+            FOR i = 1 TO dcgQN
+                dcgQ(i) = dcgQ(dcgQHead + i): dcgQId(i) = dcgQId(dcgQHead + i): dcgQKind(i) = dcgQKind(dcgQHead + i)
+            NEXT
+            dcgQHead = 0
+        ELSE
+            room = room * 2
+            REDIM _PRESERVE dcgQ(1 TO room) AS STRING, dcgQId(1 TO room) AS STRING, dcgQKind(1 TO room) AS STRING
+        END IF
+    END IF
+    dcgQN = dcgQN + 1: i = dcgQHead + dcgQN
+    dcgQ(i) = json: dcgQId(i) = id: dcgQKind(i) = kind
+END SUB
+
+' While messages wait for their turn the gateway is still served: without a
+' heartbeat Discord drops a bot that is slower than its messages.
+SUB dcKeepAlive
+    IF dcgQN > 0 AND NOT dcgStop AND NOT dcgPolling AND NOT dcgRec THEN dcGwStep
 END SUB
 
 ' -1 when a message of this channel may come to the loop.
@@ -747,7 +777,11 @@ END FUNCTION
 ' update) or 7 (update the message); d is the inside of "data".
 SUB dcCallback (kind AS LONG, d AS STRING)
     DIM b AS STRING, r AS STRING
-    IF dcgKind <> "interaction" OR dcgAnswered OR dcgCur = 0 THEN EXIT SUB
+    IF dcgKind <> "interaction" OR dcgAnswered OR dcgCur = 0 THEN
+        dcgOk = 0: dcgStatus = -1
+        IF dcgAnswered THEN dcgError = "this interaction was answered already" ELSE dcgError = "this turn is not an interaction"
+        EXIT SUB
+    END IF
     dcgAnswered = -1
     b = "{" + dcPair("type", LTRIM$(STR$(kind)))
     IF d <> "" THEN b = b + "," + dcPair("data", "{" + d + "}")
@@ -810,6 +844,10 @@ SUB dcGwStep
     LOOP
     IF dcGwClosed(code, why) THEN dcGwLost code, why: EXIT SUB
     now = dcNow
+    IF dcgHb = 0 AND now >= dcgHelloBy AND NOT dcgRec THEN
+        dcgError = "gateway: no Hello"
+        dcGwDrop 4000, "no Hello", -1: dcGwFailed: dcGwRetry: EXIT SUB
+    END IF
     IF dcgHb > 0 AND now >= dcgNextHb THEN
         IF NOT dcgAcked THEN dcGwDrop 4000, "no heartbeat ACK", -1: EXIT SUB
         dcgAcked = 0
@@ -818,10 +856,11 @@ SUB dcGwStep
     END IF
 END SUB
 
-' Opens the connection: the URL from GET /gateway/bot (once), or the resume
-' URL of the session.
+' Opens the connection: the URL from GET /gateway/bot (asked again when it
+' does not work), or the resume URL of the session.
 SUB dcGwConnect
     DIM r AS STRING, h AS INTEGER, url AS STRING
+    IF dcgResumeFails >= 3 THEN dcgGwUrl = ""
     IF dcgGwUrl = "" THEN
         r = dcApi("GET", "/gateway/bot", "")
         IF dcgStatus = 401 THEN PRINT "discord: the bot token was refused (" + dcgError + ")": SYSTEM 1
@@ -844,9 +883,22 @@ SUB dcGwConnect
         dcgGwOn = -1
     ELSE
         dcgGw = Ws_Connect(url, "", 15000)
-        IF dcgGw = 0 THEN dcgError = "gateway: " + LastError: dcGwRetry: EXIT SUB
-        dcgGwOn = -1
+        IF dcgGw = 0 THEN
+            dcgError = "gateway: " + LastError
+            dcGwFailed: dcGwRetry: EXIT SUB
+        END IF
+        dcgGwOn = -1: dcgHelloBy = dcNow + 20
     END IF
+END SUB
+
+' A connection did not come to a session. After 3 failed resumes the next try
+' asks GET /gateway/bot first; when Discord answers that and the resume fails
+' again, the resume URL is dead (not the network): a new session.
+SUB dcGwFailed
+    IF dcgGwFixed THEN EXIT SUB
+    IF NOT dcgResuming THEN dcgGwUrl = "": EXIT SUB
+    dcgResumeFails = dcgResumeFails + 1
+    IF dcgResumeFails > 3 THEN dcgResuming = 0: dcgSession = "": dcgSeq = "null": dcgResumeFails = 0: dcgBackoff = 0
 END SUB
 
 ' Tries again later: 1, 2, 4 ... 60 seconds.
@@ -927,6 +979,7 @@ SUB dcGwLost (code AS LONG, why AS STRING)
         dcGwDrop 1000, "", 0
     ELSE
         dcGwDrop 4000, "", -1
+        IF dcgResuming THEN dcGwFailed
     END IF
     dcGwRetry
 END SUB
@@ -987,7 +1040,7 @@ SUB dcGwHandle (frame AS STRING)
     SELECT CASE op
         CASE 10 ' Hello: start the heartbeat, then Identify or Resume
             dcgHb = Json_Num(h, "d.heartbeat_interval") / 1000
-            IF dcgRec THEN j = 1 ELSE j = RND
+            IF dcgRec THEN j = 1 ELSE j = dcRandom
             dcgNextHb = dcNow + dcgHb * j
             dcgAcked = -1
             IF dcgResuming THEN
@@ -1015,7 +1068,7 @@ SUB dcGwHandle (frame AS STRING)
                 dcGwDrop 1000, "invalid session", 0
             END IF
             dcgBackoff = 0
-            IF NOT dcgRec THEN dcgRetryAt = dcNow + 1 + RND * 4
+            IF NOT dcgRec THEN dcgRetryAt = dcNow + 1 + dcRandom * 4
             EXIT SUB
         CASE 0 ' a dispatch
             s = Json_Str(h, "s")
@@ -1028,9 +1081,9 @@ SUB dcGwHandle (frame AS STRING)
                     dcgResumeUrl = Json_Str(h, "d.resume_gateway_url")
                     dcgBotId = Json_Str(h, "d.user.id"): dcgBotName = Json_Str(h, "d.user.username")
                     dcgAppId = Json_Str(h, "d.application.id")
-                    dcgReady = -1: dcgResuming = 0: dcgBackoff = 0: dcgStarted = -1
+                    dcgReady = -1: dcgResuming = 0: dcgBackoff = 0: dcgResumeFails = 0: dcgStarted = -1
                 CASE "RESUMED"
-                    dcgReady = -1: dcgResuming = 0: dcgBackoff = 0
+                    dcgReady = -1: dcgResuming = 0: dcgBackoff = 0: dcgResumeFails = 0
                 CASE "MESSAGE_CREATE"
                     IF dcWatched(Json_Str(h, "d.channel_id")) THEN
                         IF NOT (dcgSkipBots AND (Json_Bool(h, "d.author.bot") OR Json_Has(h, "d.webhook_id"))) THEN
@@ -1064,7 +1117,7 @@ SUB dcRound
     IF NOT dcgStarted THEN
         r = dcApi("GET", "/users/@me", "")
         IF dcgStatus = 401 THEN PRINT "discord: the bot token was refused (" + dcgError + ")": SYSTEM 1
-        IF NOT dcgOk THEN EXIT SUB
+        IF NOT dcgOk THEN dcGwRetry: EXIT SUB
         h = Json_Parse(r)
         IF h THEN dcgBotId = Json_Str(h, "id"): dcgBotName = Json_Str(h, "username"): Json_Free h
         dcgStarted = -1
@@ -1128,7 +1181,8 @@ SUB dcRound
         END IF
     NEXT
     ' the messages of all channels in the order they were written
-    FOR k = first + 1 TO dcgQN
+    first = dcgQHead + first
+    FOR k = first + 1 TO dcgQHead + dcgQN
         FOR j = k TO first + 2 STEP -1
             IF dcLess(dcgQId(j), dcgQId(j - 1)) THEN
                 SWAP dcgQ(j), dcgQ(j - 1): SWAP dcgQId(j), dcgQId(j - 1): SWAP dcgQKind(j), dcgQKind(j - 1)
@@ -1233,7 +1287,12 @@ SUB dcSend (verb AS STRING, url AS STRING, body AS STRING, noAuth AS LONG)
         IF tries > 3 THEN EXIT DO
         ra = 1
         h = Json_Parse(dcgAnswer)
-        IF h THEN ra = Json_Num(h, "retry_after"): Json_Free h
+        IF h THEN
+            ra = Json_Num(h, "retry_after"): Json_Free h
+        ELSEIF NOT dcgRec THEN ' the network in front of Discord: no JSON, only a header
+            ra = VAL(Http_Header("retry-after"))
+            IF ra > 60 THEN EXIT DO
+        END IF
         IF ra <= 0 THEN ra = 1
         dcSleep ra
     LOOP
@@ -1241,7 +1300,7 @@ END SUB
 
 ' One request: to the network, or kept in record mode.
 SUB dcRaw (verb AS STRING, url AS STRING, body AS STRING, hd AS STRING)
-    DIM h AS INTEGER, st AS LONG, remain AS STRING
+    DIM h AS INTEGER, st AS LONG, remain AS STRING, w AS DOUBLE
     IF dcgRec THEN
         dcgRecN = dcgRecN + 1
         IF dcgRecN <= dcgMaxRec THEN
@@ -1251,6 +1310,10 @@ SUB dcRaw (verb AS STRING, url AS STRING, body AS STRING, hd AS STRING)
         dcgAnswer = dcFakeAnswer$(verb, url, body, st)
         dcgStatus = st
     ELSE
+        ' a bucket was empty: wait until it fills again (answers to interactions
+        ' have a limit of their own and only 3 seconds)
+        w = dcgNotBefore - dcNow
+        IF w > 0 AND INSTR(url, "/interactions/") = 0 THEN dcSleep w
         dcgAnswer = Http_Request(verb, url, body, hd, 30000)
         dcgStatus = Http_Status
     END IF
@@ -1266,12 +1329,10 @@ SUB dcRaw (verb AS STRING, url AS STRING, body AS STRING, hd AS STRING)
         IF h THEN dcgError = Json_Str(h, "message"): Json_Free h
         IF dcgError = "" THEN dcgError = "HTTP" + STR$(dcgStatus)
     END IF
-    ' a bucket that is empty: wait until it fills again
-    IF NOT dcgRec THEN
+    IF NOT dcgRec AND dcgStatus <> 429 THEN ' after a 429 dcSend waits retry_after
         remain = Http_Header("x-ratelimit-remaining")
-        IF remain = "0" THEN
-            IF VAL(Http_Header("x-ratelimit-reset-after")) > 0 THEN dcSleep VAL(Http_Header("x-ratelimit-reset-after"))
-        END IF
+        ' (and a little more: TIMER moves in steps of 0.055 s)
+        IF remain = "0" THEN dcgNotBefore = dcNow + VAL(Http_Header("x-ratelimit-reset-after")) + 0.06
     END IF
 END SUB
 
@@ -1430,6 +1491,11 @@ FUNCTION dcStr$ (text AS STRING)
         END IF
     NEXT
     dcStr$ = r + MID$(text, start) + CHR$(34)
+END FUNCTION
+
+' 0 to 1 from the clock: RND would take numbers from the program's own row.
+FUNCTION dcRandom#
+    dcRandom# = ((TIMER(.001) * 1000#) MOD 1000) / 1000#
 END FUNCTION
 
 ' Waits, except in record mode.
