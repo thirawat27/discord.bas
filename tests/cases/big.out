@@ -1,0 +1,33 @@
+after the error page: 0  HTTP 200, not JSON
+discord: message 141 in channel 1 cannot be read and is skipped
+after 140 came 142 "id":7 [{
+after 143 came 200 !stop
+turns: 43 
+GET /channels/1/messages?limit=1 -> 200
+GET /channels/2/messages?limit=1 -> 200
+GET /channels/3/messages?limit=1 -> 200
+GET /channels/1/messages?after=100&limit=100 -> 200
+GET /channels/1/messages?after=100&limit=50 -> 200
+GET /channels/1/messages?after=100&limit=25 -> 200
+GET /channels/1/messages?after=100&limit=12 -> 200
+GET /channels/1/messages?after=123&limit=24 -> 200
+GET /channels/1/messages?after=123&limit=12 -> 200
+GET /channels/1/messages?after=123&limit=6 -> 200
+GET /channels/1/messages?after=135&limit=12 -> 200
+GET /channels/1/messages?after=135&limit=6 -> 200
+GET /channels/1/messages?after=135&limit=3 -> 200
+GET /channels/1/messages?after=135&limit=1 -> 200
+GET /channels/1/messages?after=137&limit=2 -> 200
+GET /channels/1/messages?after=137&limit=1 -> 200
+GET /channels/1/messages?after=139&limit=2 -> 200
+GET /channels/1/messages?after=139&limit=1 -> 200
+GET /channels/1/messages?after=141&limit=2 -> 200
+GET /channels/2/messages?limit=100 -> 200
+GET /channels/2/messages?after=0&limit=50 -> 200
+GET /channels/2/messages?after=0&limit=25 -> 200
+GET /channels/2/messages?after=0&limit=12 -> 200
+GET /channels/2/messages?after=124&limit=24 -> 200
+GET /channels/3/messages?limit=1 -> 200
+GET /channels/1/messages?after=143&limit=100 -> 200
+GET /channels/2/messages?after=142&limit=100 -> 200
+GET /channels/3/messages?after=90&limit=100 -> 200

@@ -1,0 +1,9 @@
+reply: 0 -1  0  no message to reply to: DiscordReply works in the turn of a message
+react: 0  0  no message to react to: DiscordReact works in the turn of a message
+embed 11: more than 10 embeds: the rest were dropped
+sent:-1  more than 10 embeds: the rest were dropped
+next:-1  []
+interaction -1 
+message it's "so" 0 
+[{"a":1}] 400 it's wrong
+['a']

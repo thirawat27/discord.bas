@@ -64,6 +64,7 @@ DIM SHARED dcgOk AS LONG, dcgError AS STRING, dcgStatus AS LONG, dcgAnswer AS ST
 DIM SHARED dcgNotBefore AS DOUBLE ' the next request waits until then (rate limit)
 
 ' the embeds and buttons of the next message
+DIM SHARED dcgDropped AS LONG ' an embed was one too many
 DIM SHARED dcgEmN AS LONG, dcgEmTitle(1 TO 10) AS STRING, dcgEmDesc(1 TO 10) AS STRING
 DIM SHARED dcgEmColor(1 TO 10) AS LONG, dcgEmUrl(1 TO 10) AS STRING, dcgEmFooter(1 TO 10) AS STRING
 DIM SHARED dcgEmImage(1 TO 10) AS STRING, dcgEmThumb(1 TO 10) AS STRING, dcgEmAuthor(1 TO 10) AS STRING
@@ -388,7 +389,7 @@ END FUNCTION
 ' interaction it is DiscordRespond.
 SUB DiscordReply (text AS STRING)
     DIM ref AS STRING
-    IF dcgCur = 0 THEN EXIT SUB
+    IF dcgCur = 0 THEN dcDropExtras: dcFail "no message to reply to: DiscordReply works in the turn of a message": EXIT SUB
     IF dcgKind = "interaction" THEN DiscordRespond text: EXIT SUB
     ref = dcPair("message_reference", "{" + dcPair("message_id", dcStr(DiscordMessageId$)) + "," + dcPair("channel_id", dcStr(DiscordChannel$)) + "," + dcPair("fail_if_not_exists", "false") + "}")
     dcPostMessage DiscordChannel$, text, ref
@@ -420,7 +421,7 @@ END SUB
 SUB DiscordDM (userId AS STRING, text AS STRING)
     DIM r AS STRING, h AS INTEGER, ch AS STRING
     r = dcApi("POST", "/users/@me/channels", "{" + dcPair("recipient_id", dcStr(userId)) + "}")
-    IF NOT dcgOk THEN EXIT SUB
+    IF NOT dcgOk THEN dcDropExtras: EXIT SUB
     h = Json_Parse(r)
     IF h THEN ch = Json_Str(h, "id"): Json_Free h
     dcPostMessage ch, text, ""
@@ -461,7 +462,7 @@ END SUB
 ' Adds a reaction to the message of this turn: a Unicode emoji such as
 ' "👍", or a custom emoji as "name:id".
 SUB DiscordReact (emoji AS STRING)
-    IF dcgCur = 0 THEN EXIT SUB
+    IF dcgCur = 0 THEN dcFail "no message to react to: DiscordReact works in the turn of a message": EXIT SUB
     DiscordReactTo DiscordChannel$, DiscordMessageId$, emoji
 END SUB
 
@@ -507,7 +508,8 @@ END FUNCTION
 ' Calls any REST route: DiscordCall("GET", "/channels/123", "") gives the
 ' answer (JSON text). DiscordOk and DiscordError tell how it went.
 FUNCTION DiscordCall$ (verb AS STRING, route AS STRING, json AS STRING)
-    DiscordCall$ = dcApi(UCASE$(verb), route, json)
+    dcSend UCASE$(verb), dcgBase + route, dcJson$(json), 0
+    DiscordCall$ = dcgAnswer
 END FUNCTION
 
 ' -1 when the last request worked.
@@ -535,7 +537,7 @@ END FUNCTION
 ' as the colour they look like, but &HFFFF is -1: write &HFFFF&.
 SUB DiscordEmbed (title AS STRING, OPTIONAL description AS STRING = "", OPTIONAL colour AS LONG = -1)
     DIM c AS LONG
-    IF dcgEmN >= dcgMaxEmbeds THEN EXIT SUB
+    IF dcgEmN >= dcgMaxEmbeds THEN dcgDropped = -1: dcgError = "more than 10 embeds: the rest were dropped": EXIT SUB
     c = colour
     IF c < -1 AND c >= -32768 THEN c = c AND &HFFFF&
     dcgEmN = dcgEmN + 1
@@ -663,7 +665,7 @@ END SUB
 SUB DiscordFakeReply (json AS STRING, OPTIONAL status AS LONG = 0)
     IF dcgFakeN >= 128 THEN EXIT SUB
     dcgFakeN = dcgFakeN + 1
-    dcgFake(dcgFakeN) = json: dcgFakeSt(dcgFakeN) = status
+    dcgFake(dcgFakeN) = dcJson$(json): dcgFakeSt(dcgFakeN) = status
 END SUB
 
 ' What the fake gateway says next, once the bot is identified (record mode):
@@ -676,7 +678,7 @@ END SUB
 SUB DiscordFakeGateway (payload AS STRING)
     IF dcgScriptN >= 256 THEN EXIT SUB
     dcgScriptN = dcgScriptN + 1
-    dcgScript(dcgScriptN) = payload
+    dcgScript(dcgScriptN) = dcJson$(payload)
 END SUB
 
 ' A new message in a channel, as the fake gateway (or, with DiscordPolling,
@@ -697,12 +699,12 @@ END SUB
 ' and channel_id).
 SUB DiscordFakeMessageJson (json AS STRING)
     DIM h AS INTEGER
-    IF NOT dcgPolling THEN DiscordFakeGateway "@MESSAGE_CREATE " + json: EXIT SUB
+    IF NOT dcgPolling THEN DiscordFakeGateway "@MESSAGE_CREATE " + dcJson$(json): EXIT SUB
     IF dcgFakeMsgN >= 256 THEN EXIT SUB
-    h = Json_Parse(json)
+    h = Json_Parse(dcJson$(json))
     IF h = 0 THEN EXIT SUB
     dcgFakeMsgN = dcgFakeMsgN + 1
-    dcgFakeMsg(dcgFakeMsgN) = json: dcgFakeMsgCh(dcgFakeMsgN) = Json_Str(h, "channel_id")
+    dcgFakeMsg(dcgFakeMsgN) = dcJson$(json): dcgFakeMsgCh(dcgFakeMsgN) = Json_Str(h, "channel_id")
     Json_Free h
 END SUB
 
@@ -860,6 +862,7 @@ END SUB
 ' does not work), or the resume URL of the session.
 SUB dcGwConnect
     DIM r AS STRING, h AS INTEGER, url AS STRING
+    dcNeedToken
     IF dcgResumeFails >= 3 THEN dcgGwUrl = ""
     IF dcgGwUrl = "" THEN
         r = dcApi("GET", "/gateway/bot", "")
@@ -1111,10 +1114,11 @@ END SUB
 SUB dcRound
     DIM i AS LONG, r AS STRING, h AS INTEGER, n AS LONG, k AS LONG, j AS LONG
     DIM ids(1 TO 100) AS STRING, txt(1 TO 100) AS STRING, m AS INTEGER, skip AS LONG
-    DIM first AS LONG
+    DIM first AS LONG, limit AS LONG, room AS LONG, after AS STRING, id AS STRING
     first = dcgQN
     dcgLastRound = TIMER
     IF NOT dcgStarted THEN
+        dcNeedToken
         r = dcApi("GET", "/users/@me", "")
         IF dcgStatus = 401 THEN PRINT "discord: the bot token was refused (" + dcgError + ")": SYSTEM 1
         IF NOT dcgOk THEN dcGwRetry: EXIT SUB
@@ -1133,16 +1137,24 @@ SUB dcRound
                 IF h THEN
                     IF Json_Count(h) > 0 THEN dcgChLast(i) = Json_Str(h, "[0].id")
                     Json_Free h
+                    dcgChReady(i) = -1
+                ELSE
+                    dcgOk = 0: dcgError = "HTTP" + STR$(dcgStatus) + ", not JSON"
+                    dcgChLast(i) = dcUnread$(r, 1)
+                    IF dcgChLast(i) <> "" THEN dcgChReady(i) = -1
                 END IF
-                dcgChReady(i) = -1
             END IF
         ELSE
-            IF dcgChLast(i) = "" THEN
-                r = dcApi("GET", "/channels/" + dcgCh(i) + "/messages?limit=100", "")
-            ELSE
-                r = dcApi("GET", "/channels/" + dcgCh(i) + "/messages?after=" + dcgChLast(i) + "&limit=100", "")
-            END IF
-            IF dcgOk THEN
+            limit = 100: room = 100
+            DO
+                after = dcgChLast(i)
+                IF after = "" AND limit < 100 THEN after = "0" ' from the oldest on
+                IF after = "" THEN
+                    r = dcApi("GET", "/channels/" + dcgCh(i) + "/messages?limit=100", "")
+                ELSE
+                    r = dcApi("GET", "/channels/" + dcgCh(i) + "/messages?after=" + after + "&limit=" + LTRIM$(STR$(limit)), "")
+                END IF
+                IF NOT dcgOk THEN EXIT DO
                 h = Json_Parse(r)
                 IF h THEN
                     n = Json_Count(h)
@@ -1176,8 +1188,29 @@ SUB dcRound
                             IF NOT skip THEN dcQueue "message", txt(k), ids(k)
                         END IF
                     NEXT
+                    room = room - n
+                    IF limit = 100 OR n < limit OR room <= 0 THEN EXIT DO
+                    limit = limit * 2 ' the rest of the 100
+                ELSE
+                    ' messages that cannot be parsed (Json_Parse has room for 32767
+                    ' values): ask for fewer, down to one, and step past that one
+                    dcgOk = 0: dcgError = "HTTP" + STR$(dcgStatus) + ", not JSON"
+                    id = dcUnread$(r, limit)
+                    IF id = "" THEN EXIT DO
+                    IF limit > 1 THEN
+                        limit = limit \ 2
+                    ELSE
+                        IF NOT dcJsonRoom OR (dcgChLast(i) <> "" AND NOT dcLess(dcgChLast(i), id)) THEN EXIT DO
+                        dcgChLast(i) = id
+                        dcgError = "message " + id + " in channel " + dcgCh(i) + " cannot be read"
+                        PRINT "discord: " + dcgError + " and is skipped"
+                        room = room - 1
+                        IF room <= 0 THEN EXIT DO
+                        limit = 2
+                    END IF
                 END IF
-            END IF
+                IF limit > room THEN limit = room
+            LOOP
         END IF
     NEXT
     ' the messages of all channels in the order they were written
@@ -1193,6 +1226,49 @@ SUB dcRound
     NEXT
     IF dcgQN = 0 THEN dcgEmpty = dcgEmpty + 1 ELSE dcgEmpty = 0
 END SUB
+
+' The id of the first message in an answer that Json_Parse did not take; ""
+' when the text is no whole list of messages (an error page of a proxy) or
+' holds more messages than the limit asked for.
+FUNCTION dcUnread$ (answer AS STRING, limit AS LONG)
+    DIM i AS LONG, start AS LONG, depth AS LONG, c AS LONG, rest AS STRING, id AS STRING, n AS LONG
+    IF LEFT$(dcTrim$(LEFT$(answer, 100)), 1) <> "[" OR RIGHT$(dcTrim$(RIGHT$(answer, 100)), 1) <> "]" THEN EXIT FUNCTION
+    FOR i = 1 TO LEN(answer)
+        c = ASC(answer, i)
+        SELECT CASE c
+            CASE 123, 91: depth = depth + 1
+            CASE 125, 93: depth = depth - 1
+            CASE 44: IF depth = 1 THEN n = n + 1
+            CASE 34
+                start = i
+                DO
+                    i = i + 1
+                    IF i > LEN(answer) THEN EXIT FUNCTION
+                    c = ASC(answer, i)
+                    IF c = 92 THEN i = i + 1
+                LOOP UNTIL c = 34
+                ' [{"id": is two deep (the id of the author is deeper)
+                IF depth = 2 AND i - start = 3 AND id = "" THEN
+                    rest = dcTrim$(MID$(answer, i + 1, 60))
+                    IF MID$(answer, start, 4) = dcStr("id") AND LEFT$(rest, 1) = ":" THEN
+                        rest = dcTrim$(MID$(rest, 2))
+                        IF VAL(MID$(rest, 2)) > 0 THEN id = MID$(rest, 2, INSTR(2, rest, CHR$(34)) - 2)
+                    END IF
+                END IF
+        END SELECT
+    NEXT
+    IF n < limit THEN dcUnread$ = id
+END FUNCTION
+
+' -1 when Json_Parse has room for 16000 values; 0 when the program itself
+' holds so many that a message may not be to blame.
+FUNCTION dcJsonRoom%
+    DIM t AS STRING, i AS LONG, h AS INTEGER
+    t = STRING$(31999, "0")
+    FOR i = 2 TO 31998 STEP 2: ASC(t, i) = 44: NEXT
+    h = Json_Parse("[" + t + "]")
+    IF h THEN Json_Free h: dcJsonRoom% = -1 ELSE dcJsonRoom% = 0
+END FUNCTION
 
 ' -1 when snowflake a is older (smaller) than b.
 FUNCTION dcLess% (a AS STRING, b AS STRING)
@@ -1225,6 +1301,21 @@ SUB dcPostMessage (channelId AS STRING, text AS STRING, extra AS STRING)
     IF extra <> "" THEN b = b + "," + extra
     r = dcApi("POST", "/channels/" + channelId + "/messages", b + "}")
     dcTakeSent
+END SUB
+
+' The message was not sent: what was made for it does not go with the next.
+SUB dcDropExtras
+    dcgEmN = 0: dcgRows = "": dcgRow = "": dcgRowN = 0: dcgSentId = "": dcgDropped = 0
+END SUB
+
+' A request that is not made, and why.
+SUB dcFail (why AS STRING)
+    dcgOk = 0: dcgStatus = -1: dcgAnswer = "": dcgError = why
+END SUB
+
+' A bot without a token cannot start.
+SUB dcNeedToken
+    IF dcgToken = "" AND NOT dcgRec THEN PRINT "discord: no bot token (DiscordToken token$)": SYSTEM 1
 END SUB
 
 SUB dcTakeSent
@@ -1269,6 +1360,7 @@ END FUNCTION
 
 ' A request to a route of the API with the bot token.
 FUNCTION dcApi$ (verb AS STRING, route AS STRING, body AS STRING)
+    IF dcgToken = "" AND NOT dcgRec THEN dcFail "no bot token (DiscordToken token$)": EXIT FUNCTION
     dcSend verb, dcgBase + route, body, 0
     dcApi$ = dcgAnswer
 END FUNCTION
@@ -1328,6 +1420,10 @@ SUB dcRaw (verb AS STRING, url AS STRING, body AS STRING, hd AS STRING)
         h = Json_Parse(dcgAnswer)
         IF h THEN dcgError = Json_Str(h, "message"): Json_Free h
         IF dcgError = "" THEN dcgError = "HTTP" + STR$(dcgStatus)
+    END IF
+    IF dcgDropped AND dcgEmN = 0 AND dcgStatus <> 429 THEN ' the message with too many embeds
+        IF dcgOk THEN dcgError = "more than 10 embeds: the rest were dropped"
+        dcgDropped = 0
     END IF
     IF NOT dcgRec AND dcgStatus <> 429 THEN ' after a 429 dcSend waits retry_after
         remain = Http_Header("x-ratelimit-remaining")
@@ -1405,6 +1501,34 @@ FUNCTION dcFakeAnswer$ (verb AS STRING, url AS STRING, body AS STRING, st AS LON
     END IF
     st = 204
     dcFakeAnswer$ = ""
+END FUNCTION
+
+' JSON text from the program. Text that starts with {' or [{' is JSON written
+' with ' for " (\' for a ' inside a value); all other text stays as it is.
+FUNCTION dcJson$ (text AS STRING)
+    DIM r AS STRING, head AS STRING, i AS LONG, c AS LONG, q AS LONG
+    FOR i = 1 TO LEN(text)
+        c = ASC(text, i)
+        IF c > 32 THEN head = head + CHR$(c)
+        IF LEN(head) = 3 OR (c > 32 AND c <> 91 AND c <> 123) THEN EXIT FOR
+    NEXT
+    IF head <> "{'" AND head <> "[{'" THEN dcJson$ = text: EXIT FUNCTION
+    FOR i = 1 TO LEN(text)
+        c = ASC(text, i)
+        IF c = 92 AND q <> 0 THEN
+            i = i + 1
+            IF MID$(text, i, 1) <> "'" THEN r = r + "\"
+            r = r + MID$(text, i, 1)
+        ELSEIF q = 0 AND (c = 39 OR c = 34) THEN
+            q = c: r = r + CHR$(34)
+        ELSEIF q <> 0 AND c = q THEN
+            q = 0: r = r + CHR$(34)
+        ELSE
+            IF q = 39 AND c = 34 THEN r = r + "\"
+            r = r + CHR$(c)
+        END IF
+    NEXT
+    dcJson$ = r
 END FUNCTION
 
 ' A snowflake for a fake message: 19 digits, growing with dcgFakeSeq.

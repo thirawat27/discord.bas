@@ -1,0 +1,6 @@
+sent id=[1300000000000000001]
+DM 0  403  Cannot send messages to this user id=[]
+{"content":"good morning","allowed_mentions":{"parse":["users"]}}
+reply outside a turn: id=[]
+{"content":"good evening","allowed_mentions":{"parse":["users"]}}
+{"content":"a DM that works","embeds":[{"title":"Card"}],"components":[{"type":1,"components":[{"type":2,"style":1,"label":"Yes","custom_id":"yes"}]}],"allowed_mentions":{"parse":["users"]}}

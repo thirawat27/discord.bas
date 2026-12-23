@@ -43,6 +43,11 @@ empty except in DMs and messages that mention the bot.
 the start point: messages from before the bot started are not read. Only watched channels are
 read, and there are no interactions. The bot needs View Channel and Read Message History in each
 watched channel. The messages of one round are given oldest first, all channels together.
+An answer with more than 32,767 JSON values cannot be read at once: it is asked for again with a
+smaller `limit` (50, 25 ... 1; `after=0` when the channel was empty before) until the round has its
+100 messages. One message that cannot be read by itself is skipped with a line on the screen
+(`discord: message 123 in channel 9 cannot be read and is skipped`). An answer that is no list of
+messages (an error page of a proxy) skips nothing: `DiscordOk` is 0, and the next round asks again.
 
 ## The bot
 
@@ -62,6 +67,10 @@ watched channel. The messages of one round are given oldest first, all channels 
 | `DiscordCheck` | -1 when one is there now, else 0 at once |
 | `DiscordStop` | `DiscordPoll` gives 0 after this turn; the gateway is closed with 1000 |
 | `DiscordBotId`, `DiscordBotName` | from `READY` (polling: `GET /users/@me`), known after the first turn |
+
+Without a token the first `DiscordPoll` or `DiscordCheck` prints
+`discord: no bot token (DiscordToken token$)` and ends the program with exit code 1, and a send sets
+`DiscordError` (not in record mode; `DiscordWebhook` needs no token, and `DiscordCall` asks anyway).
 
 With `DiscordPolling` the first round calls `GET /users/@me` (401 ends the program as above), and
 a channel that cannot be read (403, 404) is reported on the screen.
@@ -115,10 +124,20 @@ header when that is up to 60 seconds), up to 3 times. When an answer says
 seconds have gone by (answers to interactions do not wait). Text up to
 2000 characters; empty text is allowed when there are embeds.
 
+`DiscordReply` and `DiscordReact` outside the turn of a message send nothing: `DiscordOk` is 0 and
+`DiscordError` says why.
+
+JSON given to `DiscordCall`, `DiscordFakeReply`, `DiscordFakeGateway`
+and `DiscordFakeMessageJson` may be written with `'` for `"` when it starts with `{'`
+or `[{'` (spaces may stand between): `DiscordCall("PATCH", "/channels/123", "{'name':'news'}")`. Write `\'` for a `'` inside a value; a `"`
+inside one is escaped for you. Text a user typed does not belong in it as it is: a `'` ends the
+value. All other text goes out byte for byte.
+
 ## Embeds
 
 They go with the next `DiscordSend`, `DiscordReply`, `DiscordDM`, `DiscordEdit` or `DiscordWebhook`,
-and are gone after it. Up to 10 in one message.
+and are gone after it, also when it was not sent. Up to 10 in one message; more are dropped, and
+`DiscordError` says so (also after the send, with `DiscordOk` -1).
 
 | | |
 |---|---|
@@ -130,7 +149,7 @@ and are gone after it. Up to 10 in one message.
 ## Buttons
 
 They go with the next `DiscordSend`, `DiscordReply`, `DiscordEdit`, `DiscordRespond` or
-`DiscordUpdate` (as `components`), and are gone after it.
+`DiscordUpdate` (as `components`), and are gone after it, also when it was not sent.
 
 | | |
 |---|---|
