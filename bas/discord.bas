@@ -1369,7 +1369,7 @@ END FUNCTION
 SUB dcSend (verb AS STRING, url AS STRING, body AS STRING, noAuth AS LONG)
     DIM hd AS STRING, tries AS LONG, h AS INTEGER, ra AS DOUBLE, lf AS STRING
     lf = CHR$(10)
-    hd = "User-Agent: DiscordBot (https://github.com/thirawat27/discord.bas, 0.1.0)"
+    hd = "User-Agent: DiscordBot (https://github.com/thirawat27/discord.bas, 0.1.1)"
     IF NOT noAuth THEN hd = "Authorization: Bot " + dcgToken + lf + hd
     IF body <> "" THEN hd = hd + lf + "Content-Type: application/json"
     DO

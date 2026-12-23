@@ -1,12 +1,12 @@
 [package]
 name = "discord"
-version = "0.1.0"
+version = "0.1.1"
 description = "Discord bots as plain BASIC statements: messages and slash commands from the gateway, prefix commands like !ping, replies, embeds, buttons, reactions, edits, direct messages and webhooks, with a record mode and a fake gateway for tests"
 license = "MIT"
 repository = "https://github.com/thirawat27/discord.bas"
 homepage = "https://github.com/thirawat27/discord.bas"
 keywords = ["discord", "bot", "chatbot", "webhook", "api"]
-qbnex = ">=2.4.1"
+qbnex = ">=2.6.2"
 abi = 1
 
 [modules]

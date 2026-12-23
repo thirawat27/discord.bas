@@ -68,6 +68,35 @@ Channels, Send Messages, Read Message History and Add Reactions, and open the UR
 to your server (add `applications.commands` too for slash commands). With Developer Mode on
 (User Settings, Advanced), right click a channel and Copy Channel ID for `DiscordWatch`.
 
+## Showcase
+
+What [`offline`](examples/offline.bas) prints. It needs no token: record mode makes up the messages and shows
+what the bot would send. It also loses its connection
+once and takes it up again.
+
+```text
+ann: !ping
+ann: hello
+bo: !roll
+cy: !ping
+
+GET https://discord.com/api/v10/gateway/bot
+WS wss://gateway.discord.gg/?v=10&encoding=json
+SEND gateway
+    {"op":2,"d":{"token":"","intents":37377,"properties":{"os":"qbnex","browser":"qbnex-discord","device":"qbnex-discord"}}}
+POST https://discord.com/api/v10/channels/111/messages
+    {"content":"pong","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000001","channel_id":"111","fail_if_not_exists":false}}
+SEND gateway
+    {"op":1,"d":3}
+POST https://discord.com/api/v10/channels/111/messages
+    {"content":"You rolled 5.","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000003","channel_id":"111","fail_if_not_exists":false}}
+WS wss://resume.fake.gateway/?v=10&encoding=json
+SEND gateway
+    {"op":6,"d":{"token":"","session_id":"fake-session-1","seq":4}}
+POST https://discord.com/api/v10/channels/111/messages
+    {"content":"pong","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000004","channel_id":"111","fail_if_not_exists":false}}
+```
+
 ## Examples
 
 | | |

@@ -63,6 +63,33 @@ History และ Add Reactions (เพิ่ม `applications.commands` สำ�
 เพื่อเพิ่มบอตเข้าเซิร์ฟเวอร์ เมื่อเปิด Developer Mode
 (User Settings, Advanced) แล้ว คลิกขวาที่แชนเนลเลือก Copy Channel ID เพื่อใช้กับ `DiscordWatch`
 
+## Showcase
+
+ผลที่ [`offline`](examples/offline.bas) พิมพ์ออกมา ไม่ต้องมีโทเค็น โหมดบันทึกจะสร้างข้อความเข้าให้ และแสดงสิ่งที่บอตจะส่ง ในตัวอย่างนี้การเชื่อมต่อหลุดหนึ่งครั้ง แล้วบอตต่อกลับเอง
+
+```text
+ann: !ping
+ann: hello
+bo: !roll
+cy: !ping
+
+GET https://discord.com/api/v10/gateway/bot
+WS wss://gateway.discord.gg/?v=10&encoding=json
+SEND gateway
+    {"op":2,"d":{"token":"","intents":37377,"properties":{"os":"qbnex","browser":"qbnex-discord","device":"qbnex-discord"}}}
+POST https://discord.com/api/v10/channels/111/messages
+    {"content":"pong","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000001","channel_id":"111","fail_if_not_exists":false}}
+SEND gateway
+    {"op":1,"d":3}
+POST https://discord.com/api/v10/channels/111/messages
+    {"content":"You rolled 5.","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000003","channel_id":"111","fail_if_not_exists":false}}
+WS wss://resume.fake.gateway/?v=10&encoding=json
+SEND gateway
+    {"op":6,"d":{"token":"","session_id":"fake-session-1","seq":4}}
+POST https://discord.com/api/v10/channels/111/messages
+    {"content":"pong","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000004","channel_id":"111","fail_if_not_exists":false}}
+```
+
 ## ตัวอย่าง
 
 | | |
