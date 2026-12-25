@@ -1,0 +1,14 @@
+no turn: 0 a talk is with the user of a turn[]
+1/5 !join [] 
+1/6 hello [] 
+2/5 hello [] 
+1/5 สมชาย [wait name] 
+1/5 42 [wait age] สมชาย
+สมชาย is 42[]
+1/5 after [] 
+1/5 !timed [] 
+1/5 keep [timed] 
+1/5 still [timed] 
+odd "name
+1/5 late [] 
+ 100  50 

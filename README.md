@@ -2,8 +2,8 @@
 
 Discord bots for [QBNex](https://github.com/thirawat27/QBNex), as plain BASIC statements:
 messages and slash commands from the gateway, prefix commands like `!ping`, replies, embeds,
-buttons, reactions, edits, direct messages and webhooks. Written in QBNex BASIC on the Discord
-gateway (the native `ws` module of QBNex) and the REST API.
+buttons, menus and forms, files, polls, threads, events, moderation, direct messages and webhooks.
+Written in QBNex BASIC on the Discord gateway (the native `ws` module of QBNex) and the REST API.
 
 [ภาษาไทย](README.th.md)
 
@@ -45,7 +45,12 @@ that says what to change.
   `DiscordIntents 4609` and slash commands: the bot then sees only messages that mention it.
 - `DiscordWatch` limits messages to some channels (by default all channels the bot can see).
 - Sending is always the REST API.
-- One connection, no sharding: fine up to 2,500 servers. No voice, presence or member events.
+- One connection, no sharding: fine up to 2,500 servers. No voice audio.
+- One thing at a time: while a turn of your loop runs, or a request waits for its answer, the next
+  message waits. Messages are kept in memory, not on disk; what comes while the program is off is
+  not read later.
+- Rate limits are kept by themselves. A request waits up to 60 seconds for one; when Discord asks for
+  more, it fails with `DiscordStatus` 429 and `DiscordError` says when to try again.
 
 `DiscordPolling` is the other way, without a WebSocket: every `DiscordInterval` seconds (2 by
 default) it asks `GET /channels/{id}/messages?after={last id}` for each channel given to
@@ -58,6 +63,10 @@ there are no slash commands or buttons.
 qbit install discord            # from the registry
 qbit install ./discord          # or from a copy of this repository
 ```
+
+`siamtext` (long Thai texts are cut between letter groups, not inside them) and `webnest` (JSON
+texts and URL parts) are installed with it. The example `daily` also needs
+`qbit install clockwork dataframe`.
 
 ## A bot
 
@@ -103,6 +112,8 @@ POST https://discord.com/api/v10/channels/111/messages
 |---|---|
 | [pingbot](examples/pingbot.bas) | `!ping`, `!roll`, `!say`, `!info` with an embed, and a reaction to "thanks" |
 | [slash](examples/slash.bas) | the slash commands `/echo` and `/vote` with buttons, answered by pressing them |
+| [club](examples/club.bas) | a form, a menu, a file sent later, `/timeout` for moderators and a welcome; without a token it plays a demo |
+| [daily](examples/daily.bas) | a shop report every evening with [clockwork](https://github.com/thirawat27/clockwork) (when), [dataframe](https://github.com/thirawat27/dataframe) (the chart) and [siamtext](https://github.com/thirawat27/siamtext) (the total in words); a demo without a token |
 | [offline](examples/offline.bas) | a bot against the fake gateway of record mode: no token, no network |
 | [webhook](examples/webhook.bas) | one message with an embed through a webhook, without a bot |
 
@@ -112,7 +123,7 @@ POST https://discord.com/api/v10/channels/111/messages
 |---|---|
 | `DO WHILE DiscordPoll` ... `LOOP` | one turn for every message or interaction; ends after `DiscordStop` |
 | `DiscordCheck` | -1 when one is there now, else 0 at once: for a loop that does other things too |
-| `DiscordKind` | `"message"` or `"interaction"` |
+| `DiscordKind` | `"message"`, `"interaction"` or `"event"` |
 | `DiscordPrefix "?"` | another prefix (default `!`); `@Bot ping` works too |
 | `DiscordSlash("echo")`, `DiscordOption("text")` | a slash command and the values given to it |
 | `DiscordPressed("again")` | a press of a button made with `DiscordAddButton` |
@@ -162,6 +173,61 @@ DiscordReply ""
 cannot be used to ping the whole server. `DiscordCall(verb$, route$, json$)` calls any other route;
 `DiscordOk`, `DiscordError` and `DiscordStatus` tell how the last request went.
 
+## More than messages
+
+Answers that take time, menus and forms:
+
+```basic
+IF DiscordSlash("report") THEN
+    DiscordDefer                                    ' 15 minutes instead of 3 seconds
+    DiscordAddFile "report.pdf"
+    DiscordRespond "Here it is"
+    DiscordFollowUp "Only you see this", -1
+END IF
+IF DiscordSlash("join") THEN
+    DiscordModalText "name", "Your name"
+    DiscordModal "signup", "Join the club"
+END IF
+IF DiscordModalSent("signup") THEN
+    DiscordAddSelect "team", "Your team"
+    DiscordSelectOption "Red", "red"
+    DiscordSelectOption "Blue", "blue"
+    DiscordRespond "Hello " + DiscordInput("name")
+END IF
+IF DiscordSelected("team") THEN DiscordUpdate "Team " + DiscordChoice
+```
+
+Commands with typed options, subcommands and suggestions (make them once):
+
+```basic
+DiscordCommandOption "who", "The member", "user", -1
+DiscordCommandOption "minutes", "How long", "integer"
+DiscordOptionLimits 1, 1440
+DiscordCommandFor "moderate_members"                ' only moderators see it
+DiscordRegisterCommand "quiet", "A break for somebody"
+```
+
+Events, members, channels and lists:
+
+```basic
+DiscordEvents "join react voice"                    ' before the first DiscordPoll
+DiscordPresence "online", "watching", "the tests"
+...
+IF DiscordEvent("join") THEN DiscordDM DiscordAuthor, "Welcome!"
+IF DiscordCommand("kick") THEN
+    IF DiscordCan("kick_members") THEN DiscordKick DiscordGuild, DiscordArgs, "asked by " + DiscordUserName
+END IF
+IF DiscordCommand("talk") THEN DiscordThread DiscordChannel, "A talk", DiscordMessageId
+FOR i = 1 TO DiscordHistory(DiscordChannel, 20)
+    PRINT DiscordItem(i, "author.username"); ": "; DiscordItem(i, "content")
+NEXT
+```
+
+There are also polls, forum posts, roles, invites, emoji, scheduled events, pins, bulk delete, long
+texts in pieces (`DiscordReplyLong`), a cache of servers, channels and roles, and what the bot
+remembers of a talk with a user (`DiscordState`, `DiscordRemember`). Discord's limits are checked
+before a message goes out, and `DiscordError` says what is too long.
+
 ## Tests and demos: record mode
 
 ```basic
@@ -179,7 +245,8 @@ NEXT
 
 Every request is kept with its method, URL, headers and body, and every gateway frame the bot
 sends (Identify, heartbeats, Resume, closes), and `DiscordFakeReply` gives the answers (errors and
-429 too). `DiscordFakeGateway` takes any payload (`INTERACTION_CREATE`, op 7, op 9 ...).
+429 too). `DiscordFakeGateway` takes any payload (`INTERACTION_CREATE`, op 7, op 9 ...), and `DiscordFakeSlash`,
+`DiscordFakePress`, `DiscordFakeModal` and `DiscordFakeEvent` play a user.
 `DiscordApiBase` and `DiscordGatewayUrl` point the bot at other servers: this package's tests
 also run the bot over a real WebSocket against a fake gateway on `127.0.0.1`.
 

@@ -56,11 +56,12 @@ FUNCTION J$ (s AS STRING)
     J$ = r
 END FUNCTION
 
-' Header lines joined with " | ".
+' Header lines joined with " | ", with * for the version of discord.
 FUNCTION Lines$ (s AS STRING)
-    DIM i AS LONG, r AS STRING
+    DIM i AS LONG, r AS STRING, p AS LONG
     FOR i = 1 TO LEN(s)
         IF MID$(s, i, 1) = CHR$(10) THEN r = r + " | " ELSE r = r + MID$(s, i, 1)
     NEXT
-    Lines$ = r
+    p = INSTR(r, "discord.bas, ") + 13
+    Lines$ = LEFT$(r, p - 1) + "*" + MID$(r, INSTR(p, r, ")"))
 END FUNCTION

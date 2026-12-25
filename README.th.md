@@ -1,8 +1,8 @@
 # discord
 
 บอต Discord สำหรับ [QBNex](https://github.com/thirawat27/QBNex) ด้วยคำสั่ง BASIC ธรรมดา
-ทั้งข้อความและ slash command จาก gateway คำสั่งแบบมี prefix อย่าง `!ping` การตอบกลับ embed ปุ่ม
-รีแอ็กชัน การแก้ไข ข้อความส่วนตัว และ webhook เขียนด้วยภาษา QBNex บน gateway ของ Discord
+ทั้งข้อความและ slash command จาก gateway คำสั่งแบบมี prefix อย่าง `!ping` การตอบกลับ embed ปุ่ม เมนู
+แบบฟอร์ม ไฟล์ โพล เธรด event การดูแลสมาชิก ข้อความส่วนตัว และ webhook เขียนด้วยภาษา QBNex บน gateway ของ Discord
 (โมดูล `ws` ของ QBNex) และ REST API
 
 [English](README.md)
@@ -41,7 +41,11 @@ heartbeat (พร้อม sequence ล่าสุด ครั้งแรก�
   ถ้าไม่เปิด ให้ใช้ `DiscordIntents 4609` กับ slash command บอตจะเห็นเฉพาะข้อความที่ mention บอต
 - `DiscordWatch` จำกัดข้อความให้มาจากบางแชนเนล (ค่าเริ่มต้นคือทุกแชนเนลที่บอตเห็น)
 - การส่งใช้ REST API เสมอ
-- การเชื่อมต่อเดียว ไม่แบ่ง shard ใช้ได้ถึง 2,500 เซิร์ฟเวอร์ ไม่มีเสียง สถานะออนไลน์ หรือ event สมาชิก
+- การเชื่อมต่อเดียว ไม่แบ่ง shard ใช้ได้ถึง 2,500 เซิร์ฟเวอร์ ไม่รองรับการส่งเสียงพูด
+- ทำทีละอย่าง ระหว่างที่ลูปของคุณทำงานหรือคำขอรอคำตอบอยู่ ข้อความถัดไปต้องรอ ข้อความที่รออยู่เก็บไว้ในหน่วยความจำ
+  ไม่ได้เก็บลงดิสก์ และข้อความที่มาตอนโปรแกรมปิดอยู่จะไม่ถูกอ่านย้อนหลัง
+- โมดูลรอตาม rate limit ให้เอง คำขอหนึ่งรอได้ไม่เกิน 60 วินาที ถ้า Discord ให้รอนานกว่านั้น คำขอจะล้มเหลว
+  โดย `DiscordStatus` เป็น 429 และ `DiscordError` บอกว่าลองใหม่ได้เมื่อไร
 
 `DiscordPolling` คืออีกวิธีโดยไม่ใช้ WebSocket: ทุก `DiscordInterval` วินาที (ค่าเริ่มต้น 2) จะถาม
 `GET /channels/{id}/messages?after={id ล่าสุด}` ของแต่ละแชนเนลที่ให้ไว้กับ `DiscordWatch`
@@ -53,6 +57,10 @@ heartbeat (พร้อม sequence ล่าสุด ครั้งแรก�
 qbit install discord            # จากทะเบียนกลาง
 qbit install ./discord          # หรือจากสำเนาของ repo นี้
 ```
+
+`siamtext` (ใช้ตัดข้อความไทยยาว ๆ ไม่ให้สระและวรรณยุกต์หลุดจากตัวอักษร) และ `webnest`
+(ใช้เขียนข้อความ JSON และส่วนของ URL) จะถูกติดตั้งมาด้วย
+ส่วนตัวอย่าง `daily` ต้องใช้ `qbit install clockwork dataframe` เพิ่ม
 
 ## สร้างบอต
 
@@ -96,6 +104,8 @@ POST https://discord.com/api/v10/channels/111/messages
 |---|---|
 | [pingbot](examples/pingbot.bas) | `!ping`, `!roll`, `!say`, `!info` พร้อม embed และรีแอ็กชันเมื่อมีคนขอบคุณ |
 | [slash](examples/slash.bas) | slash command `/echo` และ `/vote` พร้อมปุ่ม และตอบเมื่อมีคนกดปุ่ม |
+| [club](examples/club.bas) | แบบฟอร์ม เมนู ไฟล์ที่ส่งตามมาทีหลัง `/timeout` สำหรับผู้ดูแล และข้อความต้อนรับ ถ้าไม่มีโทเค็นจะเล่นตัวอย่างให้ดู |
+| [daily](examples/daily.bas) | รายงานร้านทุกเย็น ใช้ [clockwork](https://github.com/thirawat27/clockwork) ตั้งเวลา [dataframe](https://github.com/thirawat27/dataframe) วาดกราฟ และ [siamtext](https://github.com/thirawat27/siamtext) เขียนยอดรวมเป็นตัวหนังสือ ถ้าไม่มีโทเค็นจะเล่นตัวอย่างให้ดู |
 | [offline](examples/offline.bas) | บอตกับ gateway ปลอมของโหมดบันทึก ไม่ต้องมีโทเค็น ไม่ใช้เครือข่าย |
 | [webhook](examples/webhook.bas) | ส่งข้อความพร้อม embed ผ่าน webhook โดยไม่ต้องมีบอต |
 
@@ -105,7 +115,7 @@ POST https://discord.com/api/v10/channels/111/messages
 |---|---|
 | `DO WHILE DiscordPoll` ... `LOOP` | หนึ่งรอบต่อหนึ่งข้อความหรือ interaction จบหลัง `DiscordStop` |
 | `DiscordCheck` | -1 เมื่อมีรายการอยู่ตอนนี้ ไม่อย่างนั้นได้ 0 ทันที สำหรับลูปที่ทำอย่างอื่นด้วย |
-| `DiscordKind` | `"message"` หรือ `"interaction"` |
+| `DiscordKind` | `"message"`, `"interaction"` หรือ `"event"` |
 | `DiscordPrefix "?"` | เปลี่ยน prefix (ค่าเริ่มต้น `!`) และ `@Bot ping` ก็ใช้ได้ |
 | `DiscordSlash("echo")`, `DiscordOption("text")` | slash command และค่าที่ใส่มากับมัน |
 | `DiscordPressed("again")` | การกดปุ่มที่สร้างด้วย `DiscordAddButton` |
@@ -155,6 +165,61 @@ DiscordReply ""
 `DiscordCall(verb$, route$, json$)` เรียก route อื่นใดก็ได้ ส่วน `DiscordOk`, `DiscordError` และ
 `DiscordStatus` บอกผลของคำขอล่าสุด
 
+## มากกว่าข้อความ
+
+คำตอบที่ต้องใช้เวลา เมนู และแบบฟอร์ม:
+
+```basic
+IF DiscordSlash("report") THEN
+    DiscordDefer                                    ' มีเวลา 15 นาทีแทน 3 วินาที
+    DiscordAddFile "report.pdf"
+    DiscordRespond "ได้แล้ว"
+    DiscordFollowUp "ข้อความนี้เห็นคนเดียว", -1
+END IF
+IF DiscordSlash("join") THEN
+    DiscordModalText "name", "ชื่อของคุณ"
+    DiscordModal "signup", "สมัครเข้าชมรม"
+END IF
+IF DiscordModalSent("signup") THEN
+    DiscordAddSelect "team", "เลือกทีม"
+    DiscordSelectOption "แดง", "red"
+    DiscordSelectOption "น้ำเงิน", "blue"
+    DiscordRespond "สวัสดี " + DiscordInput("name")
+END IF
+IF DiscordSelected("team") THEN DiscordUpdate "ทีม " + DiscordChoice
+```
+
+คำสั่งที่มีตัวเลือกหลายชนิด คำสั่งย่อย และคำแนะนำระหว่างพิมพ์ (สร้างครั้งเดียวพอ):
+
+```basic
+DiscordCommandOption "who", "สมาชิก", "user", -1
+DiscordCommandOption "minutes", "กี่นาที", "integer"
+DiscordOptionLimits 1, 1440
+DiscordCommandFor "moderate_members"                ' เห็นเฉพาะผู้ดูแล
+DiscordRegisterCommand "quiet", "ให้สมาชิกพักก่อน"
+```
+
+event สมาชิก แชนเนล และรายการต่าง ๆ:
+
+```basic
+DiscordEvents "join react voice"                    ' เรียกก่อน DiscordPoll ครั้งแรก
+DiscordPresence "online", "watching", "ผลการทดสอบ"
+...
+IF DiscordEvent("join") THEN DiscordDM DiscordAuthor, "ยินดีต้อนรับ!"
+IF DiscordCommand("kick") THEN
+    IF DiscordCan("kick_members") THEN DiscordKick DiscordGuild, DiscordArgs, "สั่งโดย " + DiscordUserName
+END IF
+IF DiscordCommand("talk") THEN DiscordThread DiscordChannel, "คุยกันต่อ", DiscordMessageId
+FOR i = 1 TO DiscordHistory(DiscordChannel, 20)
+    PRINT DiscordItem(i, "author.username"); ": "; DiscordItem(i, "content")
+NEXT
+```
+
+นอกจากนี้ยังมีโพล โพสต์ในฟอรัม บทบาท ลิงก์เชิญ อีโมจิ กิจกรรมตามกำหนดเวลา การปักหมุด การลบหลายข้อความพร้อมกัน
+การแบ่งข้อความยาวเป็นหลายข้อความ (`DiscordReplyLong`) ซึ่งไม่ตัดสระและวรรณยุกต์ไทยออกจากตัวอักษร
+แคชของเซิร์ฟเวอร์ แชนเนล และบทบาท และการจำบทสนทนากับผู้ใช้แต่ละคน (`DiscordState`, `DiscordRemember`)
+โมดูลตรวจขีดจำกัดของ Discord ก่อนส่ง และ `DiscordError` บอกว่าอะไรยาวเกินไป
+
 ## ทดสอบและสาธิตด้วยโหมดบันทึก
 
 ```basic
@@ -173,6 +238,7 @@ NEXT
 ทุกคำขอถูกเก็บไว้พร้อมเมธอด URL เฮดเดอร์ และ body รวมถึงทุกเฟรมที่บอตส่งไปที่ gateway
 (Identify, heartbeat, Resume, การปิด) ส่วน `DiscordFakeReply` กำหนดคำตอบ (รวมถึงข้อผิดพลาดและ 429)
 และ `DiscordFakeGateway` รับ payload ใดก็ได้ (`INTERACTION_CREATE`, op 7, op 9 ...)
+และ `DiscordFakeSlash`, `DiscordFakePress`, `DiscordFakeModal` กับ `DiscordFakeEvent` เล่นเป็นผู้ใช้
 `DiscordApiBase` และ `DiscordGatewayUrl` ชี้บอตไปยังเซิร์ฟเวอร์อื่น เทสต์ของแพ็กเกจนี้จึงรันบอตผ่าน
 WebSocket จริงกับ gateway ปลอมบน `127.0.0.1` ด้วย
 

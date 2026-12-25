@@ -25,5 +25,5 @@ PUT https://discord.com/api/v10/channels/111/messages/1300000000000000001/reacti
 POST https://discord.com/api/v10/channels/222/messages
    {"content":"hello  there","allowed_mentions":{"parse":["users"]}}
 DELETE https://discord.com/api/v10/channels/111/messages/1300000000000000007
-headers of #1: Authorization: Bot TEST.TOKEN | User-Agent: DiscordBot (https://github.com/thirawat27/discord.bas, 0.1.1)
-headers of a POST: Authorization: Bot TEST.TOKEN | User-Agent: DiscordBot (https://github.com/thirawat27/discord.bas, 0.1.1) | Content-Type: application/json
+headers of #1: Authorization: Bot TEST.TOKEN | User-Agent: DiscordBot (https://github.com/thirawat27/discord.bas, *)
+headers of a POST: Authorization: Bot TEST.TOKEN | User-Agent: DiscordBot (https://github.com/thirawat27/discord.bas, *) | Content-Type: application/json

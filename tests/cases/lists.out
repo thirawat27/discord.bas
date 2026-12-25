@@ -1,0 +1,62 @@
+history: 120  120 300 200 a, 'b' ]}[]
+{"id":"299","author":{"name":"a, 'b' ]}"}}
+empty: 0 
+refused: 0  0 Missing Access
+not JSON: 0  0 HTTP 200, not JSON
+cut off: 1 
+pins: 1 keep, {this}
+members: 1 ann 9
+find: 0 
+ 0  0  0  0  0  1  0  0  0 
+GET /channels/7/messages?limit=100
+GET /channels/7/messages?limit=50&before=201
+GET /channels/7/messages?limit=5&before=99
+GET /channels/7/messages?limit=50
+GET /guilds/400/roles
+GET /guilds/400/roles
+GET /channels/7/messages/pins
+GET /guilds/400/members?limit=1000
+GET /guilds/400/members/search?query=%E0%B8%99%E0%B9%89%E0%B8%AD%E0%B8%87%20a&limit=5
+GET /guilds/400/bans?limit=1000
+GET /guilds/400/invites
+GET /guilds/400/emojis
+GET /guilds/400/scheduled-events?with_user_count=true
+GET /guilds/400/channels
+GET /guilds/400/threads/active
+GET /users/@me/guilds?limit=200
+GET /channels/7/messages/77/reactions/%F0%9F%91%8D?limit=100
+GET /guilds/400/stickers
+-- lookups
+บ้าน 5 {"id":"400","name":"บ้าน","owner_id":"5"}
+news
+old news
+8 9[]
+-1  0 ann
+[] 0 HTTP 404
+GET /guilds/400
+GET /channels/7
+PATCH /channels/7
+GET /channels/7
+GET /guilds/400/roles
+GET /guilds/400/members/5
+GET /users/6
+-- permissions
+8194 4503599627370496 0[]no permission called fly
+-1  0 
+admin:-1 
+unknown: 0 HTTP 403
+ 0 no channel or user to look up permissions of
+interaction:-1  0 -1  0 
+-- purge
+deleted: 2 {"messages":["1456055755000000003","1456055755000000002"]}
+ 1462015105796 
+<t:1462015105:R> <@5><@&9><#7>
+-- pieces
+[one two][three][four five][][]
+[ที่][นี่][ดี][]
+[😀][😀][😀][]
+[]
+ 2000  2000  100  0 
+ 2043  0  0 /channels/7/messages
+ 2137 -1  0 /channels/7/messages
+ 71  0 -1 /channels/7/messages

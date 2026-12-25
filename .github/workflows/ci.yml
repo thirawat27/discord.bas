@@ -70,12 +70,20 @@ jobs:
         shell: cmd
         run: scripts\setup_win.cmd
 
-      - name: Install the package and compile the examples
+      - name: Install the packages and compile the examples
         shell: bash
+        # The examples and cases use these packages too. They come from their main branches,
+        # each after those it needs itself.
+        env:
+          PACKAGES: siamtext qbtest clockwork codemark dataframe webnest discord
         run: |
           set -e
           x=; [ "$RUNNER_OS" = "Windows" ] && x=.exe
-          "qbnex/qbit$x" install ./discord --quiet
+          for p in $PACKAGES; do
+            case $p in discord|linebot|telegram) repo=$p.bas ;; *) repo=$p ;; esac
+            [ -d "$p" ] || git clone --quiet --depth 1 "https://github.com/thirawat27/$repo" "$p"
+            "qbnex/qbit$x" install "./$p" --quiet
+          done
           for f in discord/examples/*.bas; do
             "$PWD/qbnex/qb$x" "$PWD/$f" -o "$PWD/$(basename "$f" .bas)$x"
           done

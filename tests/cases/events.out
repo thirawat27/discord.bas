@@ -1,0 +1,32 @@
+event GUILD_MEMBER_ADD: user 5 ann channel  message  guild 400
+ 0 this event has no channel to reply in
+event MESSAGE_REACTION_ADD: user 5 ann channel 7 message 77 guild 400
+👍
+event MESSAGE_REACTION_ADD: user 6  channel 7 message 77 guild 
+wave:12
+event MESSAGE_UPDATE: user 5 ann channel 7 message 77 guild 
+!ping
+{"content":"saw that","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"77","channel_id":"7","fail_if_not_exists":false}}
+event MESSAGE_DELETE: user   channel 7 message 77 guild 
+event VOICE_STATE_UPDATE: user 5  channel 21 message  guild 400
+voice [move] from 20
+event VOICE_STATE_UPDATE: user 5  channel 21 message  guild 400
+voice [] from 21
+event VOICE_STATE_UPDATE: user 5  channel  message  guild 400
+voice [leave] from 21
+event VOICE_STATE_UPDATE: user 5  channel 20 message  guild 400
+voice [join] from 
+event THREAD_CREATE: user 5  channel 30 message  guild 400
+in cache: talk
+message : user 200001 tester channel 7 message 1300000000000000001 guild 
+บ้านใหม่3 renamed 400 New 7[] 0 
+a hidden channel is asked for: 1 
+ 0 no status called asleep (online, idle, dnd, invisible)
+ 0 no activity called flying
+message : user 200002 tester channel 7 message 1300000000000000002 guild 
+huge deep 0 
+event GUILD_MEMBER_REMOVE: user 5 ann channel  message  guild 400
+{"op":2,"d":{"token":"TEST.TOKEN","intents":46723,"properties":{"os":"qbnex","browser":"qbnex-discord","device":"qbnex-discord"},"presence":{"since":null,"activities":[{"name":"the tests","type":3}],"status":"idle","afk":false}}}
+{"op":3,"d":{"since":null,"activities":[],"status":"dnd","afk":false}}
+{"op":3,"d":{"since":null,"activities":[{"name":"ว่าง","type":4,"state":"ว่าง"}],"status":"online","afk":false}}
+{"op":1,"d":21}

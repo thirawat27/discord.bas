@@ -1,0 +1,27 @@
+GET /applications/@me 
+POST /applications/100/guilds/400/commands {"name":"dice","type":1,"description":"Throws dice","options":[{"type":4,"name":"sides","description":"How many sides","required":true,"min_value":2,"max_value":100},{"type":3,"name":"colour","description":"สีของลูกเต๋า","required":false,"choices":[{"name":"แดง","value":"red"},{"name":"blue","value":"blue"}]},{"type":10,"name":"bonus","description":"Added","required":false,"choices":[{"name":"half","value":0.5}]},{"type":3,"name":"name","description":"Any name","required":false,"min_length":1,"max_length":20,"autocomplete":true},{"type":7,"name":"where","description":"A channel","required":false,"channel_types":[0,15]},{"type":5,"name":"secret","description":"Only you","required":false},{"type":6,"name":"u","description":"u","required":false},{"type":8,"name":"r","description":"r","required":false},{"type":9,"name":"m","description":"m","required":false},{"type":11,"name":"f","description":"f","required":false}]}
+POST /applications/100/commands {"name":"team","type":1,"description":"Teams","options":[{"type":1,"name":"list","description":"Shows them"},{"type":2,"name":"member","description":"Members of it","options":[{"type":1,"name":"add","description":"Adds one","options":[{"type":6,"name":"who","description":"Who","required":true}]},{"type":1,"name":"remove","description":"Removes one","options":[{"type":6,"name":"who","description":"Who","required":true}]}]}],"default_member_permissions":"268435458","contexts":[0]}
+POST /applications/100/commands {"name":"plain","type":1,"description":"As before","options":[{"type":3,"name":"text","description":"What","required":false}]}
+POST /applications/100/commands {"name":"Report it","type":3,"default_member_permissions":"0"}
+GET /applications/100/commands 
+DELETE /applications/100/commands/6 
+ 0 no command called team
+ 1 dice
+PUT /applications/100/guilds/400/commands []
+-- refused
+ 0 the name of an option has 1 to 32 letters, digits, - or _: a b
+ 0 the description of option a has 1 to 100 characters
+ 0 no kind of option called colour
+ 0 option b must be given, so it comes before those that may be left out
+ 0 the choice one needs a number as its value
+ 0 only text, integer and number options have choices
+ 0 an option has choices or suggestions, not both
+ 0 DiscordOptionChoice comes after DiscordCommandOption
+ 0 a command with subcommands has no options of its own
+ 0 more than 25 options
+ 0 no permission called fly
+ 0 options come from DiscordCommandOption or from optName$, not both
+ 0 a menu command has no options
+ 0 a menu command is for a user or a message
+requests: 0 
+POST /applications/100/commands {"name":"clean","type":1,"description":"Again"}

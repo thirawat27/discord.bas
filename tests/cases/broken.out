@@ -1,0 +1,16 @@
+message !one
+message !two
+message !stop
+GET https://discord.com/api/v10/gateway/bot 
+WS wss://gateway.discord.gg/?v=10&encoding=json 
+SEND gateway {"op":2,"
+CLOSE 4000 invalid session 
+WS wss://resume.fake.gateway/?v=10&encoding=json 
+SEND gateway {"op":6,"
+CLOSE 1000 stop 
+discord: the gateway closed the connection with 4004 no: the bot token was refused
+discord: the gateway closed the connection with 4010 no: invalid shard
+discord: the gateway closed the connection with 4011 no: sharding required (the bot is in too many servers for one connection)
+discord: the gateway closed the connection with 4012 no: invalid API version
+discord: the gateway closed the connection with 4013 no: invalid intents (DiscordIntents)
+discord: the gateway closed the connection with 4014 no: an intent the bot may not use: turn on Message Content Intent in the Developer Portal (Bot page), or leave it out with DiscordIntents

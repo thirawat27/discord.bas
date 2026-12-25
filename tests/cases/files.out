@@ -1,0 +1,84 @@
+-1 1300000000000000001
+POST /v10/channels/1/messages
+Content-Type: multipart/form-data; boundary=qbnex-discord-2
+--qbnex-discord-2~
+Content-Disposition: form-data; name="payload_json"~
+Content-Type: application/json~
+~
+{"content":"ไฟล์","embeds":[{"title":"picture","image":{"url":"attachment://note.txt"}}],"allowed_mentions":{"parse":["users"]},"attachments":[{"id":0,"filename":"note.txt","description":"a note","is_spoiler":true},{"id":1,"filename":"bad__na_me.png"}]}~
+--qbnex-discord-2~
+Content-Disposition: form-data; name="files[0]"; filename="note.txt"~
+Content-Type: application/octet-stream~
+~
+hello~
+--qbnex-discord-2~
+Content-Disposition: form-data; name="files[1]"; filename="bad__na_me.png"~
+Content-Type: image/png~
+~
+?PNG~
+
+qbnex-discord-1~
+--qbnex-discord-2--~
+
+POST /v10/channels/1/messages
+Content-Type: application/json
+{"content":"no files now","allowed_mentions":{"parse":["users"]}}
+-- edit, webhook
+PATCH /v10/channels/1/messages/2
+Content-Type: multipart/form-data; boundary=qbnex-discord-1
+--qbnex-discord-1~
+Content-Disposition: form-data; name="payload_json"~
+Content-Type: application/json~
+~
+{"content":"changed","allowed_mentions":{"parse":["users"]},"attachments":[{"id":0,"filename":"new.txt"}]}~
+--qbnex-discord-1~
+Content-Disposition: form-data; name="files[0]"; filename="new.txt"~
+Content-Type: application/octet-stream~
+~
+new~
+--qbnex-discord-1--~
+
+POST /webhooks/1/x?wait=true
+Content-Type: multipart/form-data; boundary=qbnex-discord-1
+--qbnex-discord-1~
+Content-Disposition: form-data; name="payload_json"~
+Content-Type: application/json~
+~
+{"content":"posted","allowed_mentions":{"parse":["users"]},"attachments":[{"id":0,"filename":"hook.txt"}]}~
+--qbnex-discord-1~
+Content-Disposition: form-data; name="files[0]"; filename="hook.txt"~
+Content-Type: application/octet-stream~
+~
+~
+--qbnex-discord-1--~
+
+-- flags and poll
+POST /v10/channels/1/messages
+Content-Type: application/json
+{"content":"quiet","allowed_mentions":{"parse":["users"]},"tts":true,"flags":4100}
+POST /v10/channels/1/messages
+Content-Type: application/json
+{"content":"","allowed_mentions":{"parse":["users"]},"poll":{"question":{"text":"ไปไหนดี?"},"answers":[{"poll_media":{"text":"ทะเล","emoji":{"name":"🏖️"}}},{"poll_media":{"text":"ภูเขา","emoji":{"id":"55"}}}],"duration":48,"allow_multiselect":true}}
+POST https://discord.com/api/v10/channels/1/polls/2/expire
+votes: 7 
+-- embed extras
+POST /v10/channels/1/messages
+Content-Type: application/json
+{"content":"","embeds":[{"title":"t","author":{"name":"Ann","url":"https://a.example","icon_url":"https://a.example/i.png"},"footer":{"text":"foot","icon_url":"https://a.example/f.png"},"timestamp":"2026-01-31T12:00:00.000Z"},{"title":"now","timestamp":"2026-01-01T00:00:00.000Z"}],"allowed_mentions":{"parse":["users"]}}
+-- refused
+a missing file: 0 -1  no such file: missing.txt
+11 files: 0 -1  more than 10 files in one message
+256 is fine:-1 
+title: 0 -1  the title of an embed is longer than 256 characters
+description: 0 -1  the text of an embed is longer than 4096 characters
+field: 0 -1  the value of an embed field is longer than 1024 characters
+26 fields: 0 -1  more than 25 fields in an embed
+6001 in all: 0 -1  the embeds of one message have more than 6000 characters
+time: 0 -1  not a time like 2026-01-31T19:00:00+07:00: tomorrow
+no question: 0 -1  the question of a poll has 1 to 300 characters
+no answers: 0 -1  a poll without answers (DiscordPollAnswer)
+hours: 0 -1  a poll is open for 1 to 768 hours
+answer first: 0 -1  DiscordPollAnswer comes after DiscordAddPoll
+flag: 0 -1  no message flag called loud (silent, nolinks, tts)
+requests sent by all those: 0 
+-1 {"content":"after","allowed_mentions":{"parse":["users"]}}

@@ -1,0 +1,7 @@
+{"content":"ห้าสิบบาทถ้วน","embeds":[{"title":"จ่ายเงินวันศุกร์","description":"25 ธันวาคม 2569","image":{"url":"attachment://qr.png"}}],"allowed_mentions":{"parse":["users"]},"attachments":[{"id":0,"filename":"qr.png"}]}
+filename="qr.png" image/png-1 
+{"content":"2026-12-26 09:00:00","allowed_mentions":{"parse":["users"]},"message_reference":{"message_id":"1300000000000000001","channel_id":"7","fail_if_not_exists":false}}
+{"content":"```\n  day  n\n0   a  1\n1   b  2```","allowed_mentions":{"parse":["users"]},"attachments":[{"id":0,"filename":"chart.png"},{"id":1,"filename":"chart.svg"}]}
+filename="chart.png" image/png-1 
+filename="chart.svg" et-stream 0 
+pieces that start with a mark: 0 

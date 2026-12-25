@@ -1,0 +1,85 @@
+role 1300000000000000001
+channel 1300000000000000002
+invite fake3
+-- threads
+thread 1300000000000000004
+post 1300000000000000007 1300000000000000007
+-- emoji, events
+emoji 1300000000000000008
+-- messages
+101 messages: 2 
+DELETE /guilds/400/members/5 
+    X-Audit-Log-Reason: %E0%B8%AA%E0%B9%81%E0%B8%9B%E0%B8%A1%201
+PUT /guilds/400/bans/5 {"delete_message_seconds":3600}
+DELETE /guilds/400/bans/5 
+PATCH /guilds/400/members/5 {"communication_disabled_until":"2026-01-01T01:30:00.000Z"}
+    X-Audit-Log-Reason: calm%20down
+PATCH /guilds/400/members/5 {"communication_disabled_until":null}
+PATCH /guilds/400/members/5 {"nick":"น้อง"}
+PUT /guilds/400/members/5/roles/9 
+DELETE /guilds/400/members/5/roles/9 
+POST /guilds/400/roles {"name":"Staff","permissions":"1099511627778","colors":{"primary_color":65280},"hoist":true,"mentionable":false}
+PATCH /guilds/400/roles/9 {"name":"Crew"}
+DELETE /guilds/400/roles/9 
+POST /guilds/400/channels {"name":"ห้องใหม่","type":15,"parent_id":"3","topic":"topic"}
+PATCH /channels/7 {"name":"news"}
+PATCH /channels/7 {"topic":"all news"}
+PATCH /channels/7 {"rate_limit_per_user":10}
+PUT /channels/7/permissions/9 {"allow":"1024","deny":"2048","type":0}
+DELETE /channels/7/permissions/9 
+DELETE /channels/7 
+    X-Audit-Log-Reason: old
+POST /channels/7/invites {"max_age":3600,"max_uses":5,"unique":true}
+DELETE /invites/abc 
+POST /channels/7/threads {"name":"talk","auto_archive_duration":1440,"type":11}
+POST /channels/7/messages/77/threads {"name":"about it","auto_archive_duration":60}
+POST /channels/7/threads {"name":"staff","auto_archive_duration":10080,"type":12}
+POST /channels/7/threads {"name":"Title","auto_archive_duration":1440,"message":{"content":"text","embeds":[{"title":"e"}],"allowed_mentions":{"parse":["users"]}},"applied_tags":["11","12"]}
+PATCH /channels/8 {"archived":true,"locked":true}
+PATCH /channels/8 {"archived":false,"locked":false}
+PUT /channels/8/thread-members/@me 
+DELETE /channels/8/thread-members/@me 
+PUT /channels/8/thread-members/5 
+DELETE /channels/8/thread-members/5 
+POST /guilds/400/emojis {"name":"wave","image":"data:image/gif;base64,R0lGODlhIQ=="}
+GET /applications/@me 
+POST /applications/100/emojis {"name":"mine","image":"data:image/gif;base64,R0lGODlhIQ=="}
+DELETE /guilds/400/emojis/55 
+POST /guilds/400/scheduled-events {"name":"ปาร์ตี้","privacy_level":2,"scheduled_start_time":"2026-01-31T12:00:00.000Z","scheduled_end_time":"2026-01-31T14:00:00.000Z","description":"Bring food","entity_type":3,"entity_metadata":{"location":"เชียงใหม่"}}
+POST /guilds/400/scheduled-events {"name":"Talk","privacy_level":2,"scheduled_start_time":"2026-01-31T12:00:00.000Z","entity_type":2,"channel_id":"123"}
+PATCH /guilds/400/scheduled-events/66 {"status":2}
+DELETE /guilds/400/scheduled-events/66 
+PUT /channels/7/messages/pins/77 
+    X-Audit-Log-Reason: good
+DELETE /channels/7/messages/pins/77 
+POST /channels/7/messages/77/crosspost 
+POST /channels/7/messages {"message_reference":{"type":1,"message_id":"66","channel_id":"6"}}
+DELETE /channels/7/messages/77/reactions 
+DELETE /channels/7/messages/77/reactions/%F0%9F%91%8D 
+DELETE /channels/7/messages/77/reactions/a:1/5 
+POST /channels/7/messages/bulk-delete {"messages":["1","2","3"]}
+DELETE /channels/7/messages/4 
+POST /channels/7/messages/bulk-delete {"messages":["1001","1002","1003","1004"...
+DELETE /channels/7/messages/1101 
+-- refused
+ 0 a ban deletes messages of 0 to 604800 seconds
+ 0 a timeout is up to 40320 minutes (28 days)
+ 0 a nickname has up to 32 characters
+ 0 no permission called fly
+ 0 no kind of channel called moon
+ 0 the name of a channel has 1 to 100 characters
+ 0 slowmode is 0 to 21600 seconds
+ 0 no permission called fly
+ 0 an invite works for 0 to 604800 seconds
+ 0 the name of a thread has 1 to 100 characters
+ 0 a thread stays for 60, 1440, 4320 or 10080 minutes
+ 0 no such file: none.png
+ 0 not a PNG, JPEG or GIF picture: bad.png
+ 0 not a time like 2026-01-31T19:00:00+07:00: tomorrow
+ 0 an event outside Discord needs the time it ends
+ 0 the event ends before it starts
+ 0 an event can start, end or cancel, not pause
+ 0 no message to delete
+requests: 0 
+https://discord.com/api/v10/channels/..%2Fguilds%2F400
+https://discord.com/api/v10/channels/0

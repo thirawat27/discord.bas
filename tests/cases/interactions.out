@@ -1,0 +1,83 @@
+== interaction 2 slow
+ 0 DiscordFollowUp comes after an answer (DiscordRespond)
+ 0 this interaction was answered already
+-1 @original
+ 0 this interaction was answered already
+-1  19 
+== interaction 2 hidden
+-1 
+== interaction 2 menu
+== interaction 3 colour
+ 2 red blue[]
+== interaction 3 again
+selected: 0  0 
+== interaction 3 nothing
+== interaction 2 form
+== interaction 5 about
+สมชาย|say 'hi'||
+ 0 a form cannot open another form
+== interaction 5 ignored
+== interaction 4 find
+typed: ma 0 -1 
+== interaction 4 find
+== interaction 2 role
+colour set: 0 77-1  0 []
+== interaction 2 Report it
+88 bad words 0 []
+== interaction 2 self
+ 0 this interaction was answered already
+GET /gateway/bot -1 
+
+POST /interactions/1300000000000000001/token1/callback -1 
+{"type":5}
+PATCH /webhooks/100/token1/messages/@original  0 
+{"content":"here it is","allowed_mentions":{"parse":["users"]}}
+POST /webhooks/100/token1  0 
+multipart-1 
+PATCH /webhooks/100/token1/messages/1300000000000000014  0 
+{"content":"changed","allowed_mentions":{"parse":["users"]}}
+DELETE /webhooks/100/token1/messages/@original  0 
+
+POST /interactions/1300000000000000002/token2/callback -1 
+{"type":5,"data":{"flags":64}}
+PATCH /webhooks/100/token2/messages/@original  0 
+ 1553  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","allowed_mentions":{"parse":["users"]}}
+POST /webhooks/100/token2  0 
+ 1564  bbbbbbbbbbbbbbbbbbbbbbbbbbbb","allowed_mentions":{"parse":["users"]},"flags":64}
+POST /interactions/1300000000000000003/token3/callback -1 
+{"type":4,"data":{"content":"choose","components":[{"type":1,"components":[{"type":3,"custom_id":"colour","placeholder":"Pick","options":[{"label":"Red","value":"red","description":"warm","emoji":{"name":"🟥"},"default":true},{"label":"Blue","value":"Blue"}],"min_values":0,"max_values":2}]},{"type":1,"components":[{"type":5,"custom_id":"who"}]},{"type":1,"components":[{"type":2,"style":3,"label":"Go","custom_id":"go","emoji":{"name":"run","id":"12","animated":true},"disabled":true}]}],"allowed_mentions":{"parse":["users"]}}}
+POST /interactions/1300000000000000004/token4/callback -1 
+{"type":6}
+PATCH /webhooks/100/token4/messages/@original  0 
+{"content":"you chose","components":[],"allowed_mentions":{"parse":["users"]}}
+POST /interactions/1300000000000000005/token5/callback -1 
+{"type":6}
+POST /webhooks/100/token5  0 
+{"content":"a new message","allowed_mentions":{"parse":["users"]},"flags":64}
+POST /interactions/1300000000000000006/token6/callback -1 
+{"type":6}
+POST /interactions/1300000000000000007/token7/callback -1 
+{"type":9,"data":{"custom_id":"about","title":"About you","components":[{"type":18,"label":"ชื่อ","component":{"type":4,"custom_id":"name","style":1,"required":true,"min_length":2,"max_length":40,"placeholder":"your name"}},{"type":18,"label":"Why","component":{"type":4,"custom_id":"why","style":2,"required":false,"value":"because"}}]}}
+POST /interactions/1300000000000000008/token8/callback -1 
+{"type":4,"data":{"content":"thanks","allowed_mentions":{"parse":["users"]}}}
+POST /interactions/1300000000000000010/token10/callback -1 
+{"type":8,"data":{"choices":[{"name":"mango","value":"mango"},{"name":"มะม่วง","value":"mango2"}]}}
+POST /interactions/1300000000000000011/token11/callback -1 
+{"type":8,"data":{"choices":[]}}
+POST /interactions/1300000000000000012/token12/callback -1 
+{"type":4,"data":{"content":"ok","allowed_mentions":{"parse":["users"]}}}
+POST /interactions/9/t9/callback -1 
+{"type":4,"data":{"content":"ok","allowed_mentions":{"parse":["users"]}}}
+POST /interactions/1300000000000000013/token13/callback -1 
+{"type":4,"data":{"content":"mine"}}
+-- a bot without a turn
+ 0 this turn is not an interaction
+ 0 a form has 1 to 5 text boxes (DiscordModalText)
+ 0 this turn is not an interaction
+-- bad menus and forms
+ 0 no kind of menu called planet
+ 0 a menu without options (DiscordSelectOption)
+ 0 more than 25 options in a menu
+ 0 more than 5 rows of buttons and menus
+ 0 the label of a button is longer than 80 characters
+ 0 the label of a text box has 1 to 45 characters

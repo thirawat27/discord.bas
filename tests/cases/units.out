@@ -1,0 +1,7 @@
+  ok    permissions in words are the numbers of the API
+  ok    an id holds its time
+  ok    a text in pieces
+  ok    mentions and times
+  ok    a request that is refused is not made
+
+5 tests: 5 passed (21 checks)
