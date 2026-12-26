@@ -2173,7 +2173,7 @@ END SUB
 ' A new message in record mode as a whole message object (JSON text with id
 ' and channel_id).
 SUB DiscordFakeMessageJson (json AS STRING)
-    DIM h AS INTEGER
+    DIM h AS LONG
     IF NOT dcgPolling THEN DiscordFakeGateway "@MESSAGE_CREATE " + dcJson$(json): EXIT SUB
     IF dcgFakeMsgN >= 256 THEN EXIT SUB
     h = Json_Parse(dcJson$(json))
@@ -2707,7 +2707,7 @@ END SUB
 ' One look at every watched channel: the new messages go into the queue,
 ' oldest first.
 SUB dcRound
-    DIM i AS LONG, r AS STRING, h AS INTEGER, n AS LONG, k AS LONG, j AS LONG
+    DIM i AS LONG, r AS STRING, h AS LONG, n AS LONG, k AS LONG, j AS LONG
     DIM ids(1 TO 100) AS STRING, txt(1 TO 100) AS STRING, skip AS LONG
     DIM first AS LONG, limit AS LONG, room AS LONG, after AS STRING, id AS STRING
     first = dcgQN
@@ -2782,8 +2782,8 @@ SUB dcRound
                     IF limit = 100 OR n < limit OR room <= 0 THEN EXIT DO
                     limit = limit * 2 ' the rest of the 100
                 ELSE
-                    ' messages that cannot be parsed (Json_Parse has room for 32767
-                    ' values): ask for fewer, down to one, and step past that one
+                    ' messages that cannot be parsed (Json_Parse has no room for
+                    ' that many values): ask for fewer, down to one, and step past that one
                     dcgOk = 0: dcgError = "HTTP" + STR$(dcgStatus) + ", not JSON"
                     id = dcUnread$(r, limit)
                     IF id = "" THEN EXIT DO
@@ -2853,7 +2853,7 @@ END FUNCTION
 ' -1 when Json_Parse has room for 16000 values; 0 when the program itself
 ' holds so many that a message may not be to blame.
 FUNCTION dcJsonRoom%
-    DIM t AS STRING, i AS LONG, h AS INTEGER
+    DIM t AS STRING, i AS LONG, h AS LONG
     t = STRING$(31999, "0")
     FOR i = 2 TO 31998 STEP 2: ASC(t, i) = 44: NEXT
     h = Json_Parse("[" + t + "]")
@@ -3767,7 +3767,7 @@ END FUNCTION
 
 ' A field of a JSON text by its path, as text ("": all of it, as JSON).
 FUNCTION dcField$ (json AS STRING, path AS STRING)
-    DIM h AS INTEGER, v AS STRING
+    DIM h AS LONG, v AS STRING
     IF path = "" THEN dcField$ = json: EXIT FUNCTION
     v = dcValue$(json, path)
     IF v = "" THEN EXIT FUNCTION
@@ -3809,7 +3809,7 @@ END FUNCTION
 
 ' JSON text as Json_Stringify writes it, without spaces ("" when it is none).
 FUNCTION dcCompact$ (json AS STRING)
-    DIM h AS INTEGER
+    DIM h AS LONG
     IF json = "" THEN EXIT FUNCTION
     h = Json_Parse(json)
     IF h THEN dcCompact$ = Json_Stringify(h): Json_Free h
@@ -4154,7 +4154,7 @@ END FUNCTION
 
 ' seconds -1: as long as before.
 SUB dcRemember (itemName AS STRING, value AS STRING, seconds AS DOUBLE)
-    DIM i AS LONG, h AS INTEGER, k AS STRING, ends AS DOUBLE, s AS DOUBLE
+    DIM i AS LONG, h AS LONG, k AS STRING, ends AS DOUBLE, s AS DOUBLE
     IF dcgMsg = "" THEN dcFail "a talk is with the user of a turn": EXIT SUB
     k = dcTalk$
     i = dcFind&(k)

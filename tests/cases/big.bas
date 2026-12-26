@@ -8,6 +8,7 @@ $CONSOLE:ONLY
 '$INCLUDE:'fakeserver.bi'
 DIM SHARED port AS LONG
 IF LEFT$(COMMAND$, 6) = "serve " THEN port = VAL(MID$(COMMAND$, 7)): Serve: SYSTEM
+JsonPoolLimit& = 32767 ' QBNex after 2.7.0 has room for more: hold it to this
 port = FsStart
 DiscordPolling
 DiscordApiBase "http://127.0.0.1:" + LTRIM$(STR$(port))
