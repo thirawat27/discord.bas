@@ -3,7 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0]
+## [1.0.0] - 2026-12-26
 
 ### Added
 
@@ -31,7 +31,7 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- JSON handles are `LONG`, for the versions of QBNex after 2.7.0, which have room for 16,777,215 values: with more than 32,767 of them an `INTEGER` named the wrong one.
+- JSON handles are `LONG`, for QBNex 3.0.0, which has room for 16,777,215 values: with more than 32,767 of them an `INTEGER` named the wrong one.
 - While a request waited for a rate limit no heartbeat was sent, so a longer wait lost the connection.
 - An event that was no valid JSON ended the loop of the program.
 

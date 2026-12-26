@@ -45,8 +45,8 @@ empty except in DMs and messages that mention the bot.
 the start point: messages from before the bot started are not read. Only watched channels are
 read, and there are no interactions. The bot needs View Channel and Read Message History in each
 watched channel. The messages of one round are given oldest first, all channels together.
-An answer with more JSON values than there is room for (32,767 up to QBNex 2.7.0, 16,777,215 in
-the version after it) cannot be read at once: it is asked for again with a
+An answer with more JSON values than there is room for (32,767 up to QBNex 2.7.0, 16,777,215
+from 3.0.0 on) cannot be read at once: it is asked for again with a
 smaller `limit` (50, 25 ... 1; `after=0` when the channel was empty before) until the round has its
 100 messages. One message that cannot be read by itself is skipped with a line on the screen
 (`discord: message 123 in channel 9 cannot be read and is skipped`). An answer that is no list of
