@@ -262,7 +262,7 @@ and `DiscordItem` reads them until the next list. More than one page is asked fo
 | `DiscordHistory(channelId$[, howMany[, beforeId$]])` | messages, newest first (default 50): `DiscordItem(i, "content")` |
 | `DiscordPins(channelId$)`, `DiscordReactionUsers(channelId$, messageId$, emoji$[, howMany])` | pinned messages; who reacted |
 | `DiscordMembers(guildId$[, howMany])`, `DiscordFindMembers(guildId$, text$[, howMany])` | members (needs Server Members Intent); those whose name starts with `text$` |
-| `DiscordGuilds`, `DiscordChannels(guildId$)`, `DiscordThreads(guildId$)`, `DiscordRoles(guildId$)` | |
+| `DiscordGuilds[(howMany)]`, `DiscordChannels(guildId$)`, `DiscordThreads(guildId$)`, `DiscordRoles(guildId$)` | |
 | `DiscordBans(guildId$[, howMany])`, `DiscordInvites(guildId$)`, `DiscordEmojis(guildId$)`, `DiscordScheduledEvents(guildId$)` | `DiscordEmojis("")`: those of the bot |
 | `DiscordList(route$[, list$])` | the array any other GET route answers (or the array called `list$` in its answer) |
 
