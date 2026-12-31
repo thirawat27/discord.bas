@@ -1,6 +1,6 @@
 [package]
 name = "discord"
-version = "1.0.0"
+version = "1.0.1"
 description = "Discord bots as plain BASIC statements: messages and slash commands from the gateway, prefix commands like !ping, replies, embeds, buttons, reactions, edits, direct messages and webhooks, with a record mode and a fake gateway for tests"
 license = "MIT"
 repository = "https://github.com/thirawat27/discord.bas"
